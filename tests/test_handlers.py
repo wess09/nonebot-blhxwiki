@@ -2,10 +2,25 @@ import nonebot
 
 nonebot.init(driver="~none")
 
+import json
+
+import pytest
+from PIL import Image
+
 from nonebot_plugin_blhxwiki.checker import check
-from nonebot_plugin_blhxwiki.draw import draw
+from nonebot_plugin_blhxwiki.config import configs
+from nonebot_plugin_blhxwiki.draw import ACTIVE_SHIP_MAP, ActivePool, ShipRate, draw, draw_active, load_active_pools
 from nonebot_plugin_blhxwiki.handlers import phrase_command
-from nonebot_plugin_blhxwiki.models import BufferImagesData, TextData
+from nonebot_plugin_blhxwiki.models import BufferImagesData, ImagesData, SearchData, TextData
+from nonebot_plugin_blhxwiki.question import Question
+from nonebot_plugin_blhxwiki.services import (
+    handle_alias_text,
+    handle_reply_text,
+    handle_wikiconfig_parts,
+    parse_wiki_command_text,
+    run_wiki_query,
+    split_command,
+)
 
 
 def test_phrase_command_extracts_alias_and_action():
@@ -23,3 +38,143 @@ def test_checker_handles_help_and_draw():
     assert help_data is not None
     draw_data = check(["wiki", "大建"], group_id=1)
     assert isinstance(draw_data, BufferImagesData)
+
+
+def test_command_text_helpers():
+    assert split_command(" 拉菲   皮肤 ") == ["拉菲", "皮肤"]
+    assert parse_wiki_command_text("") == ["wiki", "help"]
+    assert parse_wiki_command_text("拉菲 皮肤") == ["wiki", "拉菲", "皮肤"]
+
+
+def test_alias_service_success_conflict_and_noop(isolated_configs):
+    assert handle_alias_text("普通聊天").handled is False
+    conflict = handle_alias_text("添加别名 wiki 拉菲")
+    assert conflict.message.startswith("这个别名")
+    same = handle_alias_text("添加别名 拉菲 拉菲")
+    assert same.message.startswith("别名和正式名一样")
+    result = handle_alias_text("添加别名 小拉菲 拉菲")
+    assert result.handled is True
+    assert "小拉菲 -> 拉菲" in result.message
+    assert isolated_configs.alias.alias_map["小拉菲"] == "拉菲"
+
+
+@pytest.mark.asyncio
+async def test_run_wiki_query_uses_checker_alias_and_fetch(isolated_configs):
+    isolated_configs.alias.add_user_alias("小拉菲", "拉菲", isolated_configs.common)
+    help_result = await run_wiki_query(["wiki", "help"], group_id=1)
+    assert isinstance(help_result.data, ImagesData)
+    assert help_result.command_list == ["wiki", "help"]
+
+    async def fetch(url: str) -> str:
+        if "%E6%8B%89%E8%8F%B2" in url:
+            return """
+            <a title="首页"></a><a title="舰娘图鉴"></a>
+            <table class="wikitable sv-general">
+              <tr><td><b>白鹰</b><b>拉菲</b><b>USS Laffey</b></td></tr>
+              <tr><td></td><td></td><td></td><td></td><td>驱逐</td></tr>
+              <tr><td></td><td></td><td></td><td>白鹰</td><td><span id="PNrarity">稀有</span></td></tr>
+            </table>
+            <div class="Contentbox2"><div><img src="ship.png"/></div></div>
+            <table class="wikitable sv-performance"></table><table class="wikitable sv-performance"><tr></tr></table>
+            <table class="wikitable sv-skill"><tr></tr></table><table class="wikitable sv-equipment"></table>
+            """
+        return """
+        <h1 id="firstHeading">搜索结果</h1>
+        <div class="searchresults">
+          <div class="mw-search-result-heading"><a title="拉菲">拉菲</a></div>
+        </div>
+        """
+
+    result = await run_wiki_query(["wiki", "小拉菲"], group_id=1, fetch_text=fetch)
+    assert result.data.name == "拉菲"
+    assert result.command_list[1] == "拉菲"
+
+
+def test_wikiconfig_service_toggles_and_clear(isolated_configs):
+    group_id = 42
+    (isolated_configs.common.ship_output_path / "old.txt").write_text("x")
+    (isolated_configs.common.equip_output_path / "old.txt").write_text("x")
+    assert handle_wikiconfig_parts([], group_id) == "请输入配置子命令喵"
+    assert handle_wikiconfig_parts(["舰船装备详情", "true"], group_id) == "设置成功喵"
+    assert isolated_configs.wiki.ship_equip_efficiency_on is True
+    assert handle_wikiconfig_parts(["大建", "false"], group_id) == "设置成功喵"
+    assert str(group_id) in isolated_configs.wiki.draw_ship_ban_list
+    assert handle_wikiconfig_parts(["大建", "true"], group_id) == "设置成功喵"
+    assert str(group_id) not in isolated_configs.wiki.draw_ship_ban_list
+    assert handle_wikiconfig_parts(["猜老婆", "false"], group_id) == "设置成功喵"
+    assert str(group_id) in isolated_configs.wiki.gauss_ship_ban_list
+    assert handle_wikiconfig_parts(["涩涩", "true"], group_id) == "设置成功喵"
+    assert str(group_id) in isolated_configs.wiki.setu_list
+    assert handle_wikiconfig_parts(["clear"], group_id) == "缓存清除成功喵"
+    assert not any(isolated_configs.common.ship_output_path.iterdir())
+    assert handle_wikiconfig_parts(["未知"], group_id) == "未知配置子命令喵"
+
+
+def test_reply_service_lifecycle(isolated_configs):
+    assert handle_reply_text("") == "请输入 reply 子命令喵"
+    assert handle_reply_text("list") == "还没有设置自动回复指令喵"
+    assert handle_reply_text("set hello 你好") == "设置成功喵"
+    assert isolated_configs.auto_reply.reply_command_map["hello"] == "{text:你好}"
+    assert handle_reply_text("set hello 你好2").startswith("该自动回复")
+    assert "hello" in handle_reply_text("list")
+    assert handle_reply_text("reset hello 你好3") == "设置成功喵"
+    assert isolated_configs.auto_reply.reply_command_map["hello"] == "{text:你好3}"
+    assert handle_reply_text("delete hello") == "删除成功喵"
+    assert "hello" not in isolated_configs.auto_reply.reply_command_map
+    assert handle_reply_text("delete missing") == "还没有该指令喵"
+    assert handle_reply_text("set only_command") == "参数有误喵"
+
+
+def test_active_pool_loading_and_draw(isolated_configs):
+    pool_file = isolated_configs.common.json_string / "active_pool.json"
+    pool_file.write_text(
+        json.dumps(
+            [
+                {
+                    "name": "活动",
+                    "ur": [{"name": "彩船", "probability": 12}],
+                    "ssr": [{"name": "金船", "probability": 20}],
+                    "sr": [{"name": "紫船", "probability": 20}],
+                    "r": [{"name": "蓝船", "probability": 10}],
+                }
+            ],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    load_active_pools()
+    assert "活动" in ACTIVE_SHIP_MAP
+    result = draw("活动")
+    assert isinstance(result, BufferImagesData)
+
+
+def test_draw_active_probability_validation():
+    bad_ssr = ActivePool(name="bad", ssr=[ShipRate("a", 80)])
+    assert "SSR概率错误" in draw_active(bad_ssr).text
+    bad_ur = ActivePool(name="bad", ur=[ShipRate("a", 80)])
+    assert "UR概率错误" in draw_active(bad_ur).text
+
+
+@pytest.mark.asyncio
+async def test_question_generation_and_message(isolated_configs):
+    isolated_configs.common.ship_path.mkdir(parents=True, exist_ok=True)
+    for index in range(6):
+        Image.new("RGBA", (260, 260), (index * 30, 10, 10, 255)).save(
+            isolated_configs.common.ship_path / f"ship{index}.png"
+        )
+    question = Question(size=6).question_ship()
+    assert len(question.choices) == 6
+    assert question.result in question.choices
+    message = await question.to_message()
+    assert "image" in str(message)
+    assert "A." in str(message)
+
+
+def test_checker_respects_group_bans_and_specials(isolated_configs):
+    isolated_configs.wiki.draw_ship_ban_list.append("1")
+    assert "未开启大建" in check(["wiki", "大建"], group_id=1).text
+    isolated_configs.auto_reply.reply_command_map["hello"] = "{text:world}"
+    assert check(["wiki", "hello"], group_id=1).msg == "{text:world}"
+    assert "语音" in check(["wiki", "拉菲", "语音"], group_id=1).text
+    isolated_configs.command.setu_path = str(isolated_configs.common.root / "setu")
+    assert "不许涩涩" in check(["wiki", "涩图"], group_id=1).text

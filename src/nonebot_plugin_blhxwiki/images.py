@@ -55,6 +55,7 @@ async def get_image_piece(image_path: str | Path, width: int, height: int) -> Im
         left = random.randrange(max(image.width - width, 1))
         top = random.randrange(max(image.height - height, 1))
         piece = image.crop((left, top, left + width, top + height))
-        transparent_count = sum(1 for *_, alpha in piece.getdata() if alpha == 0)
+        pixels = piece.get_flattened_data() if hasattr(piece, "get_flattened_data") else piece.getdata()
+        transparent_count = sum(1 for *_, alpha in pixels if alpha == 0)
         if transparent_count < width * height / 2:
             return piece
