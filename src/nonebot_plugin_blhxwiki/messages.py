@@ -65,6 +65,8 @@ async def data_to_message(data: Data) -> Message:
         for image in data.images:
             if isinstance(image, bytes):
                 message += MessageSegment.image(image)
+            elif isinstance(image, Path) or isinstance(image, str):
+                message += MessageSegment.image(Path(image))
             else:
                 message += MessageSegment.image(render_to_png_bytes(image))
         return message
