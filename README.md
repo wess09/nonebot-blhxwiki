@@ -52,6 +52,8 @@ nonebot.load_plugin("nonebot_plugin_blhxwiki")
 
 ## 验证
 
+离线测试矩阵见 `docs/offline-test-matrix.md`。
+
 ```bash
 py -3.10 -m compileall src tests
 uv run --python 3.10 --with pytest --with pytest-asyncio --with pyyaml --with beautifulsoup4 --with nonebot2 --with nonebot-adapter-onebot --with pillow --with httpx --with-editable . python -m pytest tests
