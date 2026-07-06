@@ -775,7 +775,7 @@ def _parse_equip_common(doc: BeautifulSoup, target: EquipAttrData | SpecialEquip
                 }:
                     continue
                 sup = child.select("sup")
-                name = text_of(child).replace("主", "").replace("副", "")
+                name = text_of(child).replace("主", "").replace("副", "").strip()
                 if sup:
                     target.use[name] = 1 if "mainAppShipType" in sup[0].get("class", []) else 2
                 else:

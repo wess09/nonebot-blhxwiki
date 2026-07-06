@@ -256,7 +256,7 @@ def parse_dress_large(command_list: list[str]) -> Data:
         return TextData(text="还没有下载皮肤文件喵")
     data = ImagesData()
     prefix = f"{command_list[1].upper()}_"
-    for file in configs.common.ship_skin_path.iterdir():
+    for file in sorted(configs.common.ship_skin_path.iterdir()):
         if file.is_file() and file.name.startswith(prefix):
             data.images.append(file)
     if not data.images:
