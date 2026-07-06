@@ -2,9 +2,15 @@ from nonebot import on_command
 from nonebot.adapters.onebot.v11 import Message
 from nonebot.params import CommandArg
 
+from .config import configs
 from .metadata import HELP_TEXT
 
-wiki = on_command("wiki", aliases={".wiki", "yls"}, priority=20, block=True)
+wiki = on_command(
+    "wiki",
+    aliases=set(configs.command.wiki) - {"wiki"},
+    priority=20,
+    block=True,
+)
 
 
 @wiki.handle()

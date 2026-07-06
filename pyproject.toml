@@ -22,6 +22,10 @@ dev = [
     "ruff>=0.5.0",
 ]
 
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
@@ -30,7 +34,6 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
-asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.setuptools.packages.find]

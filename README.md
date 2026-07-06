@@ -18,4 +18,4 @@ nonebot.load_plugin("nonebot_plugin_blhxwiki")
 
 ## 数据目录
 
-插件运行数据默认位于当前工作目录下的 `data/blhxwiki/`。后续迁移会兼容原 Mirai 插件的 `data/org.iris.wiki/` 资源布局。
+插件运行数据默认位于当前工作目录下的 `data/org.iris.wiki/`，与原 Mirai 插件资源布局保持一致。也可以通过 NoneBot 配置项 `blhxwiki_data_dir` 或环境变量 `BLHXWIKI_DATA_DIR` 指定目录。

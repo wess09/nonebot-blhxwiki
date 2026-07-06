@@ -16,4 +16,16 @@ __plugin_meta__ = PluginMetadata(
     supported_adapters={"~onebot.v11"},
 )
 
-from . import handlers as handlers
+
+def _nonebot_initialized() -> bool:
+    try:
+        from nonebot import get_driver
+
+        get_driver()
+    except ValueError:
+        return False
+    return True
+
+
+if _nonebot_initialized():
+    from . import handlers as handlers
