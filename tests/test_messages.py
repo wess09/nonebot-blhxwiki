@@ -1,10 +1,26 @@
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
-from nonebot_plugin_blhxwiki.http import _cached_text
-from nonebot_plugin_blhxwiki.messages import build_message
-from nonebot_plugin_blhxwiki.models import ShipAttrData, TextData
+from nonebot_plugin_blhxwiki.http import _cached_bytes, _cached_text, clear_remote_cache
+from nonebot_plugin_blhxwiki.images import image_to_bytes, load_image, random_noise
+from nonebot_plugin_blhxwiki.messages import build_message, data_to_message
+from nonebot_plugin_blhxwiki.models import (
+    AudioData,
+    AutoReplyData,
+    BufferImagesData,
+    EquipAttrData,
+    EquipData,
+    ImagesData,
+    SearchData,
+    ShipAttrData,
+    ShipData,
+    ShipEquipData,
+    SpecialEquipData,
+    StageData,
+    TextData,
+)
 from nonebot_plugin_blhxwiki.render import render_to_png_bytes
 from nonebot_plugin_blhxwiki.config import CommonPaths
 
@@ -46,3 +62,98 @@ async def test_text_cache_uses_stale_value(tmp_path, monkeypatch):
         return ""
 
     assert await _cached_text("https://example.com", loader) == "old"
+
+
+@pytest.mark.asyncio
+async def test_binary_cache_and_clear(tmp_path, monkeypatch):
+    from nonebot_plugin_blhxwiki import http
+
+    common = CommonPaths(tmp_path / "org.iris.wiki")
+    common.ensure_runtime_dirs()
+    monkeypatch.setattr(http.configs, "common", common)
+
+    async def loader() -> bytes:
+        return b"new"
+
+    assert await _cached_bytes("https://example.com/a.png", loader) == b"new"
+    assert any(common.network_binary_cache_path.iterdir())
+    clear_remote_cache()
+    assert list(common.network_binary_cache_path.iterdir()) == []
+
+
+@pytest.mark.asyncio
+async def test_images_data_local_and_remote(monkeypatch, tmp_path):
+    image_file = tmp_path / "a.png"
+    Image.new("RGBA", (2, 2), (255, 0, 0, 255)).save(image_file)
+
+    local_msg = await data_to_message(ImagesData(images=[image_file]))
+    assert "image" in str(local_msg)
+
+    async def fake_load_image_bytes(uri):
+        assert uri == "https://example.com/a.png"
+        return image_file.read_bytes()
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.messages.load_image_bytes", fake_load_image_bytes)
+    remote_msg = await data_to_message(ImagesData(images=["https://example.com/a.png"]))
+    assert "image" in str(remote_msg)
+
+
+@pytest.mark.asyncio
+async def test_audio_and_auto_reply_messages(tmp_path):
+    assert "没有此语音" in str(await data_to_message(AudioData(url=None)))
+    assert "record" in str(await data_to_message(AudioData(url="https://example.com/a.mp3")))
+
+    image_file = tmp_path / "reply.png"
+    Image.new("RGBA", (2, 2), (0, 255, 0, 255)).save(image_file)
+    msg = await data_to_message(AutoReplyData(msg=f"{{text:你好}}{{image:{image_file}}}"))
+    assert "你好" in str(msg)
+    assert "image" in str(msg)
+    missing = await data_to_message(AutoReplyData(msg="{image:not-exists.png}"))
+    assert missing[0].data["text"] == "[图片文件丢失]"
+
+
+@pytest.mark.asyncio
+async def test_renderable_data_types_to_image_messages():
+    samples = [
+        ShipAttrData(name="拉菲", level="稀有", camp="白鹰", type="驱逐", naijiu="100"),
+        EquipAttrData(name="炮", type="舰炮", tag="驱逐炮", attr="伤害:10", use={"驱逐": 1}),
+        SpecialEquipData(name="专武", owner="拉菲", attr="属性:好", use="驱逐"),
+        ShipEquipData(),
+        StageData(name="1-1", level="1"),
+    ]
+    for data in samples:
+        msg = await data_to_message(data)
+        assert "image" in str(msg)
+
+
+@pytest.mark.asyncio
+async def test_plain_data_messages_and_none_result(monkeypatch):
+    assert "没有查询到结果" in str(await data_to_message(SearchData()))
+    assert "整装获取" in str(await data_to_message(EquipData(name="炮", camp="白鹰", type="舰炮")))
+    assert "获得途径" in str(await data_to_message(ShipData(name="拉菲", level="稀有", camp="白鹰", type="驱逐")))
+    msg = await build_message(None, ["wiki", "未知"], user_id=1)
+    assert "页面解析有误" in str(msg)
+
+
+@pytest.mark.asyncio
+async def test_buffer_images_with_pillow_and_bytes_and_path(tmp_path):
+    image_file = tmp_path / "x.png"
+    Image.new("RGBA", (2, 2), (0, 0, 255, 255)).save(image_file)
+    data = BufferImagesData(images=[Image.open(image_file), image_file, image_file.read_bytes()])
+    msg = await data_to_message(data)
+    assert len(msg) == 3
+    assert all(segment.type == "image" for segment in msg)
+
+
+@pytest.mark.asyncio
+async def test_image_helpers(tmp_path, isolated_configs):
+    image = Image.new("RGBA", (4, 4), (10, 20, 30, 255))
+    data = image_to_bytes(image)
+    assert data.startswith(b"\x89PNG")
+    path = tmp_path / "img.png"
+    path.write_bytes(data)
+    loaded = await load_image(path)
+    assert loaded.size == (4, 4)
+    isolated_configs.wiki.image_noise_on = True
+    noised = random_noise(loaded)
+    assert noised.size == loaded.size

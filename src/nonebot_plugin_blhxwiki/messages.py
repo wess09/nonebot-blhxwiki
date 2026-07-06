@@ -5,9 +5,11 @@ from pathlib import Path
 from urllib.parse import quote
 
 from nonebot.adapters.onebot.v11 import Message, MessageSegment
+from PIL import Image
 
 from .constants import MESSAGE_PARSE_ERROR, SEARCH_URL
 from .images import load_image_bytes, maybe_reduce_image_bytes
+from .images import image_to_bytes
 from .models import (
     AudioData,
     AutoReplyData,
@@ -67,6 +69,8 @@ async def data_to_message(data: Data) -> Message:
                 message += MessageSegment.image(image)
             elif isinstance(image, Path) or isinstance(image, str):
                 message += MessageSegment.image(Path(image))
+            elif isinstance(image, Image.Image):
+                message += MessageSegment.image(image_to_bytes(image))
             else:
                 message += MessageSegment.image(render_to_png_bytes(image))
         return message
