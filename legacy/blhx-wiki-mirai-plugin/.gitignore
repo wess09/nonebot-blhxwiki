@@ -1,0 +1,16 @@
+# Project exclude paths
+/.gradle/
+/build/
+/.idea/
+/test/
+/out/
+/run/
+/config/
+/bots/
+/src/test/
+/data/
+/logs/
+/gradle/
+/plugin-libraries/
+/plugin-shared-libraries/
+/plugins/
