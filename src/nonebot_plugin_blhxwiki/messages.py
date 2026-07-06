@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from urllib.parse import quote
+
+from nonebot.adapters.onebot.v11 import Message, MessageSegment
+
+from .constants import MESSAGE_PARSE_ERROR, SEARCH_URL
+from .images import load_image_bytes, maybe_reduce_image_bytes
+from .models import (
+    AudioData,
+    AutoReplyData,
+    BufferImagesData,
+    Data,
+    EquipAttrData,
+    EquipData,
+    ImagesData,
+    SearchData,
+    ShipAttrData,
+    ShipData,
+    ShipEquipData,
+    SpecialEquipData,
+    StageData,
+    TextData,
+)
+from .render import render_to_png_bytes
+
+
+async def build_message(data: Data | None, command_list: list[str], user_id: int | None = None) -> Message:
+    if data is None:
+        target = quote(command_list[1]) if len(command_list) > 1 else ""
+        return Message(MESSAGE_PARSE_ERROR + SEARCH_URL + target)
+    try:
+        message = Message()
+        if data.at and user_id is not None:
+            message += MessageSegment.at(user_id)
+        message += await data_to_message(data)
+        for extra in data.extra_messages:
+            message += MessageSegment.text(extra)
+        return message
+    except OSError as exc:
+        return Message(f"图片读取失败，可能是数据文件不是最新版本喵\n{exc}")
+    except Exception as exc:
+        return Message(f"出错了喵 QAQ\n{exc}")
+
+
+async def data_to_message(data: Data) -> Message:
+    if isinstance(data, TextData):
+        return Message(data.text)
+    if isinstance(data, SearchData):
+        return Message(data.plain_text())
+    if isinstance(data, ImagesData):
+        return await images_to_message(data.images)
+    if isinstance(data, AudioData):
+        if data.url is None:
+            return Message("该舰娘没有此语音哦~")
+        if data.url.startswith("http"):
+            return Message(MessageSegment.record(data.url))
+        return Message(MessageSegment.record(Path(data.url)))
+    if isinstance(data, AutoReplyData):
+        return await auto_reply_to_message(data.msg)
+    if isinstance(data, BufferImagesData):
+        message = Message()
+        for image in data.images:
+            if isinstance(image, bytes):
+                message += MessageSegment.image(image)
+            else:
+                message += MessageSegment.image(render_to_png_bytes(image))
+        return message
+    if isinstance(data, (ShipAttrData, EquipAttrData, SpecialEquipData, ShipEquipData, StageData)):
+        return Message(MessageSegment.image(render_to_png_bytes(data)))
+    if isinstance(data, (ShipData, EquipData)):
+        message = Message(data.plain_text())
+        pic = getattr(data, "pic", "")
+        if pic:
+            try:
+                message += MessageSegment.image(maybe_reduce_image_bytes(await load_image_bytes(pic)))
+            except Exception:
+                pass
+        return message
+    return Message(data.plain_text())
+
+
+async def images_to_message(images: list[str | Path]) -> Message:
+    message = Message()
+    for image in images:
+        if isinstance(image, Path) or not str(image).startswith("http"):
+            message += MessageSegment.image(Path(image))
+        else:
+            message += MessageSegment.image(maybe_reduce_image_bytes(await load_image_bytes(str(image))))
+    return message
+
+
+async def auto_reply_to_message(msg: str) -> Message:
+    message = Message()
+    for match in re.finditer(r"\{[^}]+}", msg):
+        value = match.group(0)
+        if value.startswith("{text"):
+            message += MessageSegment.text(value[6:-1])
+        elif value.startswith("{image"):
+            path = Path(value[7:-1])
+            message += MessageSegment.image(path) if path.exists() else MessageSegment.text("[图片文件丢失]")
+    return message
