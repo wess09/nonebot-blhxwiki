@@ -54,6 +54,20 @@ class DummyMatcher:
         raise RuntimeError("finished")
 
 
+class DummyBot:
+    self_id = "12345"
+
+    def __init__(self):
+        self.calls = []
+        self.fail = False
+
+    async def call_api(self, api: str, **data):
+        self.calls.append((api, data))
+        if self.fail:
+            raise RuntimeError("api failed")
+        return {"message_id": 1}
+
+
 def test_phrase_command_extracts_alias_and_action():
     assert phrase_command("wiki拉菲皮肤") == ["wiki", "拉菲", "皮肤"]
     assert phrase_command("wiki拉菲改造") == ["wiki", "拉菲", "改造"]
@@ -119,9 +133,50 @@ async def test_plain_message_guess_ship_triggers_start(monkeypatch):
 
     monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers._start_guess_ship", fake_start)
 
-    await handlers.handle_plain_parse(DummyGroupEvent("猜舰娘"))
+    await handlers.handle_plain_parse(DummyBot(), DummyGroupEvent("猜舰娘"))
 
     assert calls == [("猜舰娘", handlers.plain_parse)]
+
+
+@pytest.mark.asyncio
+async def test_try_send_images_forward_uses_onebot_nodes(monkeypatch):
+    async def fake_load_image_bytes(image):
+        return f"image:{image}".encode()
+
+    bot = DummyBot()
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers.load_image_bytes", fake_load_image_bytes)
+
+    sent = await handlers._try_send_images_forward(
+        bot,
+        DummyGroupEvent(),
+        ImagesData(images=["https://example.com/a.png", "https://example.com/b.png"]),
+    )
+
+    assert sent is True
+    assert bot.calls[0][0] == "send_group_forward_msg"
+    assert bot.calls[0][1]["group_id"] == DummyGroupEvent.group_id
+    nodes = bot.calls[0][1]["messages"]
+    assert len(nodes) == 2
+    assert all(node.type == "node" for node in nodes)
+    assert all(node.data["content"][0].type == "image" for node in nodes)
+
+
+@pytest.mark.asyncio
+async def test_try_send_images_forward_falls_back_on_api_failure(monkeypatch):
+    async def fake_load_image_bytes(image):
+        return b"image"
+
+    bot = DummyBot()
+    bot.fail = True
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers.load_image_bytes", fake_load_image_bytes)
+
+    sent = await handlers._try_send_images_forward(
+        bot,
+        DummyGroupEvent(),
+        ImagesData(images=["https://example.com/a.png", "https://example.com/b.png"]),
+    )
+
+    assert sent is False
 
 
 @pytest.mark.asyncio

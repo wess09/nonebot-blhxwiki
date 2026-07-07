@@ -4,11 +4,13 @@ import asyncio
 from typing import Any
 
 from nonebot import on_command, on_message, on_notice
-from nonebot.adapters.onebot.v11 import GroupMessageEvent, Message, MessageSegment, PokeNotifyEvent
+from nonebot.adapters.onebot.v11 import Bot, GroupMessageEvent, Message, MessageSegment, PokeNotifyEvent
 from nonebot.params import CommandArg
 
 from .config import configs
+from .images import load_image_bytes, maybe_reduce_image_bytes
 from .messages import build_message
+from .models import ImagesData
 from .question import Question, TRUE_MESSAGES, WRONG_MESSAGES
 from .services import (
     handle_alias_text,
@@ -39,8 +41,8 @@ _question_waiters: dict[int, asyncio.Event] = {}
 
 
 @wiki.handle()
-async def handle_wiki(event: GroupMessageEvent, args: Message = CommandArg()) -> None:
-    await _send_wiki_result(event, parse_wiki_command_text(args.extract_plain_text()))
+async def handle_wiki(bot: Bot, event: GroupMessageEvent, args: Message = CommandArg()) -> None:
+    await _send_wiki_result(bot, event, parse_wiki_command_text(args.extract_plain_text()))
 
 
 @alias_add.handle()
@@ -52,7 +54,7 @@ async def handle_alias_add(event: GroupMessageEvent) -> None:
 
 
 @plain_parse.handle()
-async def handle_plain_parse(event: GroupMessageEvent) -> None:
+async def handle_plain_parse(bot: Bot, event: GroupMessageEvent) -> None:
     content = event.get_plaintext().strip()
     group_id = event.group_id
     if group_id in _question_sessions and content.upper() in _question_sessions[group_id].choices:
@@ -63,7 +65,7 @@ async def handle_plain_parse(event: GroupMessageEvent) -> None:
         return
     command_list = phrase_command(content)
     if command_list is not None:
-        await _send_wiki_result(event, command_list, search_again=False)
+        await _send_wiki_result(bot, event, command_list, search_again=False)
 
 
 @wikiconfig.handle()
@@ -131,7 +133,32 @@ async def _answer_question(event: GroupMessageEvent) -> None:
 
 
 async def _send_wiki_result(
-    event: GroupMessageEvent, command_list: list[str], search_again: bool = True
+    bot: Bot | None,
+    event: GroupMessageEvent,
+    command_list: list[str],
+    search_again: bool = True,
 ) -> None:
     result = await run_wiki_query(command_list, event.group_id, search_again=search_again)
+    if bot is not None and await _try_send_images_forward(bot, event, result.data):
+        await wiki.finish()
     await wiki.finish(await build_message(result.data, result.command_list, event.user_id))
+
+
+async def _try_send_images_forward(bot: Bot, event: GroupMessageEvent, data: Any) -> bool:
+    if not isinstance(data, ImagesData) or len(data.images) <= 1:
+        return False
+    nodes = []
+    nickname = getattr(bot, "self_id", "bot")
+    for image in data.images:
+        try:
+            content = Message(
+                MessageSegment.image(maybe_reduce_image_bytes(await load_image_bytes(image)))
+            )
+        except Exception:
+            return False
+        nodes.append(MessageSegment.node_custom(int(bot.self_id), str(nickname), content))
+    try:
+        await bot.call_api("send_group_forward_msg", group_id=event.group_id, messages=nodes)
+    except Exception:
+        return False
+    return True
