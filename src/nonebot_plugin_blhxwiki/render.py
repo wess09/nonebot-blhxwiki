@@ -348,12 +348,12 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     }}
     .attr-grid {{
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, 177px);
       gap: 5px 10px;
     }}
     .ship-attr {{
       display: grid;
-      grid-template-columns: 30px 1fr;
+      grid-template-columns: 30px 147px;
       height: 30px;
       min-width: 0;
     }}

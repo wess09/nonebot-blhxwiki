@@ -93,6 +93,8 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert '<section class="ship-panel">' in ship_html
     assert "margin-top: 10px;" in ship_html
     assert "empty-skill" not in ship_html
+    assert "grid-template-columns: repeat(3, 177px);" in ship_html
+    assert "grid-template-columns: 30px 147px;" in ship_html
 
     equip_html = build_render_document(
         EquipAttrData(name="五联装533mm鱼雷", type="鱼雷", tag="雷击", level=4, tno=3)
