@@ -31,6 +31,19 @@ def test_data_root_detects_cloned_resource_pack(tmp_path):
     assert _first_existing_data_root(tmp_path) == resource
 
 
+def test_data_root_prefers_more_complete_resource_pack(tmp_path):
+    old_resource = tmp_path / "blhx-wiki"
+    new_resource = tmp_path / "blhx_wiki"
+    (old_resource / "image").mkdir(parents=True)
+    (old_resource / "config").mkdir()
+    (new_resource / "image" / "equip").mkdir(parents=True)
+    (new_resource / "config").mkdir()
+    for index in range(3):
+        (new_resource / "image" / "equip" / f"equip{index}.png").write_bytes(b"x")
+
+    assert _first_existing_data_root(tmp_path) == new_resource
+
+
 def test_config_store_loads_runtime_name_lists(tmp_path):
     old_ship = list(constants.SHIP_LIST)
     old_equip = list(constants.EQUIP_LIST)

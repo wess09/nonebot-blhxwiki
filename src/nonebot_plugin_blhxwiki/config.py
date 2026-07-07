@@ -34,11 +34,31 @@ def _data_root() -> Path:
 
 
 def _first_existing_data_root(cwd: Path) -> Path | None:
+    candidates: list[Path] = []
     for name in ("blhx-wiki", "blhx_wiki"):
         candidate = cwd / name
         if (candidate / "image").is_dir() and (candidate / "config").is_dir():
-            return candidate
-    return None
+            candidates.append(candidate)
+    if not candidates:
+        return None
+    return max(candidates, key=_resource_pack_score)
+
+
+def _resource_pack_score(path: Path) -> int:
+    score = 0
+    for file in ("CommandConfig.yml", "AliasConfig.yml", "WikiConfig.yml", "AutoReplyConfig.yml"):
+        if (path / "config" / file).exists():
+            score += 100
+    score += _count_files(path / "image" / "equip", "*.png")
+    score += _count_files(path / "image" / "ship", "*.png")
+    score += _count_files(path / "image" / "icon" / "head", "*.png")
+    return score
+
+
+def _count_files(path: Path, pattern: str) -> int:
+    if not path.is_dir():
+        return 0
+    return sum(1 for item in path.glob(pattern) if item.is_file())
 
 
 @dataclass(frozen=True)
