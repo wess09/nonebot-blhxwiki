@@ -94,7 +94,7 @@ def test_command_text_helpers():
 
 
 def test_dynamic_wiki_command_uses_runtime_prefix(isolated_configs):
-    isolated_configs.command.wiki = ["az"]
+    isolated_configs.command.wiki = ["AZ"]
     isolated_configs.wiki.command_parse_on = False
 
     assert parse_dynamic_wiki_command_text("az 拉菲 皮肤") == ["wiki", "拉菲", "皮肤"]

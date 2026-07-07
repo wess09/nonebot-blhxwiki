@@ -38,7 +38,8 @@ def parse_wiki_command_text(text: str) -> list[str]:
 
 def parse_dynamic_wiki_command_text(text: str) -> list[str] | None:
     parts = split_command(text)
-    if not parts or parts[0].lower() not in configs.command.wiki:
+    prefixes = {command.lower() for command in configs.command.wiki}
+    if not parts or parts[0].lower() not in prefixes:
         return None
     if len(parts) == 1:
         return ["wiki", "help"]
