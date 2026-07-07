@@ -189,6 +189,7 @@ def handle_wikiconfig_parts_sync(parts: list[str], group_id: int) -> str:
     if sub == "clear":
         clear_directory(configs.common.ship_output_path)
         clear_directory(configs.common.equip_output_path)
+        clear_directory(configs.common.stage_output_path)
         clear_remote_cache()
         return "缓存清除成功喵"
     if sub in {"舰船装备详情", "equipdetailon"}:

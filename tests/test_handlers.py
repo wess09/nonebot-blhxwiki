@@ -371,6 +371,7 @@ def test_wikiconfig_service_toggles_and_clear(isolated_configs):
     group_id = 42
     (isolated_configs.common.ship_output_path / "old.txt").write_text("x")
     (isolated_configs.common.equip_output_path / "old.txt").write_text("x")
+    (isolated_configs.common.stage_output_path / "old.txt").write_text("x")
     nested = isolated_configs.common.ship_output_path / "nested"
     nested.mkdir()
     (nested / "old.txt").write_text("x")
@@ -387,6 +388,8 @@ def test_wikiconfig_service_toggles_and_clear(isolated_configs):
     assert str(group_id) in isolated_configs.wiki.setu_list
     assert handle_wikiconfig_parts(["clear"], group_id) == "缓存清除成功喵"
     assert not any(item.is_file() for item in isolated_configs.common.ship_output_path.rglob("*"))
+    assert not any(item.is_file() for item in isolated_configs.common.equip_output_path.rglob("*"))
+    assert not any(item.is_file() for item in isolated_configs.common.stage_output_path.rglob("*"))
     assert nested.exists()
     assert not any(nested.iterdir())
     assert handle_wikiconfig_parts(["未知"], group_id) == "未知配置子命令喵"
