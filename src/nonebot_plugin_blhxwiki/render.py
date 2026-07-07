@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 from dataclasses import dataclass
 from html import escape
+from io import BytesIO
 from mimetypes import guess_type
 from pathlib import Path
 import re
@@ -10,6 +11,8 @@ from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
 from .config import configs
+from .http import get_bytes, get_text
+from .models import normalize_wiki_image_url
 from .models import (
     Data,
     DrawResultData,
@@ -64,6 +67,9 @@ ALPHA_50 = "0.1960784314"
 ALPHA_127 = "0.4980392157"
 ALPHA_200 = "0.7843137255"
 
+EQUIP_ATLAS_URL = "https://wiki.biligame.com/blhx/%E8%A3%85%E5%A4%87%E5%9B%BE%E9%89%B4"
+_equip_atlas_icon_cache: dict[tuple[str, int], str] = {}
+
 
 @dataclass(frozen=True)
 class HtmlRenderDocument:
@@ -110,6 +116,7 @@ def build_render_document(data: Data) -> HtmlRenderDocument:
 
 
 async def render_to_png_bytes(data: Data) -> bytes:
+    await prepare_render_assets(data)
     document = build_render_document(data)
     render_html = _html_renderer()
     return await render_html(
@@ -129,6 +136,20 @@ def _html_renderer():
     from nonebot_plugin_htmlrender import html_to_pic
 
     return html_to_pic
+
+
+async def prepare_render_assets(data: Data) -> None:
+    if isinstance(data, (EquipAttrData, SpecialEquipData)):
+        await _cache_equip_image(data.name, data.tno, data.pic)
+        return
+    if isinstance(data, ShipEquipData):
+        for group in data.equip_lists:
+            for item in group:
+                for pic in item.pics:
+                    await _cache_equip_image(_ship_equip_pic_label(pic) or pic, -1, pic)
+        for item in data.special_equip_list:
+            for icon in item.list:
+                await _cache_equip_image(icon.name, -1, icon.url)
 
 
 def _page(title: str, body: str, css: str, width: int, height: int | None = None) -> str:
@@ -2524,22 +2545,164 @@ def _equip_attr_rows(attr: str) -> list[tuple[str, str, int, bool]]:
 
 
 def _equip_image_url(name: str, pic: str) -> str:
-    direct = _image_url(pic)
-    if direct:
-        return direct
     for candidate in _equip_name_candidates(name):
         path = configs.common.equip_path / f"{candidate}.png"
         if path.exists():
             return _file_url(path)
+    direct = _image_url(pic)
+    if direct:
+        return direct
+    atlas = _equip_atlas_icon_cache.get((_equip_base_name(name), _equip_tno_from_name(name)))
+    if atlas:
+        return atlas
+    atlas = _equip_atlas_icon_cache.get((_equip_base_name(name), -1))
+    if atlas:
+        return atlas
     return ""
 
 
 def _equip_name_candidates(name: str) -> list[str]:
     normalized = name.strip()
-    candidates = [normalized]
-    if normalized.endswith("T0") or normalized.endswith("T1") or normalized.endswith("T2") or normalized.endswith("T3"):
-        candidates.append(normalized[:-2])
+    candidates = []
+    if normalized and _equip_safe_filename(normalized) == normalized:
+        candidates.append(normalized)
+    base = _equip_base_name(normalized)
+    if base and base != normalized and _equip_safe_filename(base) == base:
+        candidates.append(base)
+    slash_safe = _equip_safe_filename(base or normalized)
+    if slash_safe not in candidates:
+        candidates.append(slash_safe)
     return [candidate for candidate in candidates if candidate]
+
+
+async def _cache_equip_image(name: str, tno: int, pic: str = "") -> str:
+    base = _equip_base_name(name)
+    if not base:
+        return ""
+    local = _equip_local_path(base)
+    if local.exists():
+        return _file_url(local)
+
+    fallback = _fallback_image_url(pic)
+    if fallback and await _write_remote_image(local, fallback):
+        return _file_url(local)
+    if tno < 0 and not fallback:
+        return ""
+
+    atlas = await _find_equip_atlas_icon_url(base, tno)
+    if atlas and await _write_remote_image(local, atlas):
+        return _file_url(local)
+    return atlas or fallback
+
+
+def _equip_local_path(name: str) -> Path:
+    return configs.common.equip_path / f"{_equip_safe_filename(name)}.png"
+
+
+def _equip_base_name(name: str) -> str:
+    text = str(name).strip()
+    if not text:
+        return ""
+    if _looks_like_image_ref(text):
+        text = text.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].split("?", 1)[0]
+    for suffix in (".png", ".jpg", ".jpeg", ".webp"):
+        if text.lower().endswith(suffix):
+            text = text[: -len(suffix)]
+            break
+    if re.search(r"T[0-3]$", text):
+        text = text[:-2]
+    return text
+
+
+def _equip_tno_from_name(name: str) -> int:
+    match = re.search(r"T([0-3])$", str(name).strip())
+    return int(match.group(1)) if match else -1
+
+
+def _equip_safe_filename(name: str) -> str:
+    return re.sub(r'[\\/:*?"<>|]', "_", str(name).strip())
+
+
+def _looks_like_image_ref(value: str) -> bool:
+    text = value.strip()
+    if text.startswith(("http://", "https://", "data:", "file://", "//")):
+        return True
+    if re.search(r"\.(png|jpe?g|webp)(?:[?#].*)?$", text, re.I):
+        return True
+    if "\\" in text:
+        return True
+    return False
+
+
+async def _write_remote_image(path: Path, url: str) -> bool:
+    if not url:
+        return False
+    data = await get_bytes(url)
+    if not data:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        from PIL import Image
+
+        with Image.open(BytesIO(data)) as image:
+            image.save(path, "PNG")
+    except Exception:
+        path.write_bytes(data)
+    return True
+
+
+def _fallback_image_url(pic: str) -> str:
+    text = str(pic).strip()
+    if not text:
+        return ""
+    if text.startswith(("http://", "https://", "data:", "file://", "//", "/")):
+        return _image_url(text)
+    path = Path(text)
+    if path.exists() or (not path.is_absolute() and (configs.common.root / path).exists()):
+        return _image_url(text)
+    return ""
+
+
+async def _find_equip_atlas_icon_url(name: str, tno: int = -1) -> str:
+    key = (name, tno)
+    if key in _equip_atlas_icon_cache:
+        return _equip_atlas_icon_cache[key]
+    html = await get_text(EQUIP_ATLAS_URL)
+    url = _find_equip_atlas_icon_url_in_html(html, name, tno)
+    if not url and tno >= 0:
+        url = _find_equip_atlas_icon_url_in_html(html, name, -1)
+    _equip_atlas_icon_cache[key] = url
+    return url
+
+
+def _find_equip_atlas_icon_url_in_html(html: str, name: str, tno: int = -1) -> str:
+    if not html or not name:
+        return ""
+    title = re.escape(name)
+    tier = rf"\#T{tno}" if tno >= 0 else r"\#T[0-3]"
+    pattern = re.compile(
+        rf"<a\b[^>]*\btitle=[\"']{title}{tier}[\"'][^>]*>.*?<img\b([^>]*)>",
+        re.I | re.S,
+    )
+    match = pattern.search(html)
+    if not match:
+        return ""
+    return _best_image_url_from_attrs(match.group(1))
+
+
+def _best_image_url_from_attrs(attrs: str) -> str:
+    srcset = _html_attr(attrs, "srcset")
+    if srcset:
+        pieces = [piece.strip().rsplit(" ", 1)[0] for piece in srcset.split(",")]
+        for piece in reversed(pieces):
+            if piece:
+                return normalize_wiki_image_url(piece)
+    return normalize_wiki_image_url(_html_attr(attrs, "src"))
+
+
+def _html_attr(attrs: str, name: str) -> str:
+    match = re.search(rf"\b{name}\s*=\s*([\"'])(.*?)\1", attrs, re.I | re.S)
+    return match.group(2) if match else ""
 
 
 def _equip_attr_row(label: str, value: str, depth: int, is_desc: bool) -> str:

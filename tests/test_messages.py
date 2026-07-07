@@ -33,7 +33,14 @@ from nonebot_plugin_blhxwiki.models import (
     TechPointTableData,
     TextData,
 )
-from nonebot_plugin_blhxwiki.render import build_render_document, render_to_png_bytes, _file_url
+from nonebot_plugin_blhxwiki.render import (
+    build_render_document,
+    prepare_render_assets,
+    render_to_png_bytes,
+    _equip_image_url,
+    _file_url,
+    _find_equip_atlas_icon_url_in_html,
+)
 from nonebot_plugin_blhxwiki.config import CommonPaths
 
 
@@ -81,6 +88,36 @@ def test_local_render_assets_are_embedded_as_data_uri(tmp_path):
     url = _file_url(asset)
 
     assert url.startswith("data:image/png;base64,")
+
+
+def test_equip_atlas_icon_parser_prefers_original_image_url():
+    html = """
+    <a title="零号协议密钥#T0">
+      <img src="//patchwiki.biligame.com/images/blhx/thumb/7/7a/icon.jpg/60px-icon.jpg"
+           srcset="//patchwiki.biligame.com/images/blhx/thumb/7/7a/icon.jpg/90px-icon.jpg 1.5x, //patchwiki.biligame.com/images/blhx/7/7a/icon.jpg 2x" />
+    </a>
+    """
+
+    url = _find_equip_atlas_icon_url_in_html(html, "零号协议密钥", 0)
+
+    assert url == "https://patchwiki.biligame.com/images/blhx/7/7a/icon.jpg"
+
+
+@pytest.mark.asyncio
+async def test_prepare_render_assets_caches_remote_equip_icon(monkeypatch, isolated_configs):
+    async def fake_get_bytes(url):
+        assert url == "https://example.com/100.png"
+        return b"png"
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.render.get_bytes", fake_get_bytes)
+
+    await prepare_render_assets(
+        EquipAttrData(name="100/150号航空燃油", tno=0, pic="https://example.com/100.png")
+    )
+
+    cached = isolated_configs.common.equip_path / "100_150号航空燃油.png"
+    assert cached.read_bytes() == b"png"
+    assert _equip_image_url("100/150号航空燃油", "").startswith("data:image/png;base64,")
 
 
 def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
