@@ -51,6 +51,14 @@ def handle_alias_text(message: str) -> AliasResult:
     return AliasResult(True, f"添加别名成功喵\n{alias} -> {target}")
 
 
+def poke_wiki_command() -> list[str] | None:
+    first = configs.command.touch_first_param
+    second = configs.command.touch_second_param
+    if first == "无" or second == "无":
+        return None
+    return ["wiki", first, second]
+
+
 async def run_wiki_query(
     command_list: list[str],
     group_id: int | None = None,

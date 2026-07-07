@@ -20,6 +20,7 @@ from nonebot_plugin_blhxwiki.services import (
     handle_reply_text,
     handle_wikiconfig_parts,
     parse_wiki_command_text,
+    poke_wiki_command,
     run_wiki_query,
     split_command,
 )
@@ -46,6 +47,15 @@ def test_command_text_helpers():
     assert split_command(" 拉菲   皮肤 ") == ["拉菲", "皮肤"]
     assert parse_wiki_command_text("") == ["wiki", "help"]
     assert parse_wiki_command_text("拉菲 皮肤") == ["wiki", "拉菲", "皮肤"]
+
+
+def test_poke_wiki_command_respects_config(isolated_configs):
+    assert poke_wiki_command() == ["wiki", "小加加", "触摸"]
+    isolated_configs.command.touch_first_param = "无"
+    assert poke_wiki_command() is None
+    isolated_configs.command.touch_first_param = "小加加"
+    isolated_configs.command.touch_second_param = "无"
+    assert poke_wiki_command() is None
 
 
 def test_alias_service_success_conflict_and_noop(isolated_configs):

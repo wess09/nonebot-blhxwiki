@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import asyncio
 
-from nonebot import on_command, on_message
-from nonebot.adapters.onebot.v11 import GroupMessageEvent, Message, MessageSegment
+from nonebot import on_command, on_message, on_notice
+from nonebot.adapters.onebot.v11 import GroupMessageEvent, Message, MessageSegment, PokeNotifyEvent
 from nonebot.params import CommandArg
 
 from .config import configs
@@ -15,6 +15,7 @@ from .services import (
     handle_wikiconfig_parts,
     parse_wiki_command_text,
     phrase_command,
+    poke_wiki_command,
     run_wiki_query,
     split_command,
 )
@@ -30,6 +31,7 @@ plain_parse = on_message(priority=90, block=False)
 wikiconfig = on_command("wikiconfig", aliases={"wiki-config", "wkcf"}, priority=18, block=True)
 reply = on_command("reply", aliases={"设置自动回复"}, priority=18, block=True)
 guess_ship = on_command("猜老婆", aliases={"猜舰娘"}, priority=18, block=True)
+poke = on_notice(priority=18, block=False)
 
 _question_sessions: dict[int, Question] = {}
 _question_waiters: dict[int, asyncio.Event] = {}
@@ -93,6 +95,17 @@ async def handle_guess_ship(event: GroupMessageEvent) -> None:
     finally:
         _question_sessions.pop(group_id, None)
         _question_waiters.pop(group_id, None)
+
+
+@poke.handle()
+async def handle_poke(event: PokeNotifyEvent) -> None:
+    if event.group_id is None or event.target_id != event.self_id:
+        return
+    command_list = poke_wiki_command()
+    if command_list is None:
+        return
+    result = await run_wiki_query(command_list, event.group_id)
+    await poke.finish(await build_message(result.data, result.command_list, event.user_id))
 
 
 async def _answer_question(event: GroupMessageEvent) -> None:
