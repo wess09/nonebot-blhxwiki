@@ -938,6 +938,7 @@ def _help_document() -> HtmlRenderDocument:
                 ("wiki 大建", "模拟十连"),
                 ("wiki 大建 轻池", "指定池建造"),
                 ("wiki 建造时间 0:27:00", "按时间查船"),
+                ("wiki 筛选 驱逐 炮击 1", "舰队科技筛选"),
             ],
         ),
         (
@@ -945,6 +946,8 @@ def _help_document() -> HtmlRenderDocument:
             [
                 ("添加别名 小拉菲 拉菲", "自定义别名"),
                 ("猜老婆 / 猜舰娘", "头像猜船"),
+                ("/reply set hello 你好", "自动回复"),
+                ("/reply list", "回复列表"),
                 ("/wikiconfig 舰船装备详情 true", "开关装备效率"),
                 ("/wikiconfig clear", "清理运行缓存"),
                 ("/wikiconfig update", "刷新基础数据"),

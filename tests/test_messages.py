@@ -228,6 +228,8 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
     help_html = build_render_document(HelpData()).html
     assert "quick-routes span" in help_html
     assert '<b class="numeric-value">wiki 533 出处</b>' in help_html
+    assert "wiki 筛选 驱逐 炮击 1" in help_html
+    assert "/reply set hello 你好" in help_html
     assert '<div class="help-title title-font">碧蓝航线 Wiki</div>' in help_html
     assert '<div class="console-title title-font">舰队资料查询终端</div>' in help_html
     assert "section-mark" in help_html
