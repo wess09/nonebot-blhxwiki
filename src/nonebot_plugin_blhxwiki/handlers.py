@@ -43,7 +43,7 @@ _question_waiters: dict[int, asyncio.Event] = {}
 
 @wiki.handle()
 async def handle_wiki(bot: Bot, event: GroupMessageEvent, args: Message = CommandArg()) -> None:
-    await _send_wiki_result(bot, event, parse_wiki_command_text(args.extract_plain_text()))
+    await _send_wiki_result(bot, event, parse_wiki_command_text(args.extract_plain_text()), wiki)
 
 
 @alias_add.handle()
@@ -66,11 +66,11 @@ async def handle_plain_parse(bot: Bot, event: GroupMessageEvent) -> None:
         return
     dynamic_command_list = parse_dynamic_wiki_command_text(content)
     if dynamic_command_list is not None:
-        await _send_wiki_result(bot, event, dynamic_command_list)
+        await _send_wiki_result(bot, event, dynamic_command_list, plain_parse)
         return
     command_list = phrase_command(content)
     if command_list is not None:
-        await _send_wiki_result(bot, event, command_list, search_again=False)
+        await _send_wiki_result(bot, event, command_list, plain_parse, search_again=False)
 
 
 @wikiconfig.handle()
@@ -141,12 +141,13 @@ async def _send_wiki_result(
     bot: Bot | None,
     event: GroupMessageEvent,
     command_list: list[str],
+    matcher: Any = wiki,
     search_again: bool = True,
 ) -> None:
     result = await run_wiki_query(command_list, event.group_id, search_again=search_again)
     if bot is not None and await _try_send_images_forward(bot, event, result.data):
-        await wiki.finish()
-    await wiki.finish(await build_message(result.data, result.command_list, event.user_id))
+        await matcher.finish()
+    await matcher.finish(await build_message(result.data, result.command_list, event.user_id))
 
 
 async def _try_send_images_forward(bot: Bot, event: GroupMessageEvent, data: Any) -> bool:

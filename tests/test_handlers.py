@@ -50,9 +50,15 @@ class DummyMatcher:
     async def send(self, message):
         self.sent.append(message)
 
-    async def finish(self, message):
+    async def finish(self, message=None):
         self.finished.append(message)
         raise RuntimeError("finished")
+
+
+class DummyWikiResult:
+    def __init__(self, data, command_list):
+        self.data = data
+        self.command_list = command_list
 
 
 class DummyBot:
@@ -160,8 +166,8 @@ async def test_plain_message_dynamic_wiki_prefix(monkeypatch, isolated_configs):
     isolated_configs.wiki.command_parse_on = False
     calls = []
 
-    async def fake_send(bot, event, command_list, search_again=True):
-        calls.append((bot, event.get_plaintext(), command_list, search_again))
+    async def fake_send(bot, event, command_list, matcher=handlers.wiki, search_again=True):
+        calls.append((bot, event.get_plaintext(), command_list, matcher, search_again))
 
     monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers._send_wiki_result", fake_send)
 
@@ -169,7 +175,24 @@ async def test_plain_message_dynamic_wiki_prefix(monkeypatch, isolated_configs):
 
     assert len(calls) == 1
     assert isinstance(calls[0][0], DummyBot)
-    assert calls[0][1:] == ("az 拉菲 皮肤", ["wiki", "拉菲", "皮肤"], True)
+    assert calls[0][1:] == ("az 拉菲 皮肤", ["wiki", "拉菲", "皮肤"], handlers.plain_parse, True)
+
+
+@pytest.mark.asyncio
+async def test_plain_message_phrase_uses_plain_parse_matcher(monkeypatch, isolated_configs):
+    isolated_configs.command.wiki = ["wiki"]
+    isolated_configs.wiki.command_parse_on = True
+    calls = []
+
+    async def fake_send(bot, event, command_list, matcher=handlers.wiki, search_again=True):
+        calls.append((bot, event.get_plaintext(), command_list, matcher, search_again))
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers._send_wiki_result", fake_send)
+
+    await handlers.handle_plain_parse(DummyBot(), DummyGroupEvent("wiki拉菲皮肤"))
+
+    assert len(calls) == 1
+    assert calls[0][1:] == ("wiki拉菲皮肤", ["wiki", "拉菲", "皮肤"], handlers.plain_parse, False)
 
 
 @pytest.mark.asyncio
@@ -211,6 +234,49 @@ async def test_try_send_images_forward_falls_back_on_api_failure(monkeypatch):
     )
 
     assert sent is False
+
+
+@pytest.mark.asyncio
+async def test_send_wiki_result_finishes_supplied_matcher_after_forward(monkeypatch):
+    matcher = DummyMatcher()
+
+    async def fake_run(command_list, group_id, search_again=True):
+        return DummyWikiResult(ImagesData(images=["a.png", "b.png"]), command_list)
+
+    async def fake_forward(bot, event, data):
+        return True
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers.run_wiki_query", fake_run)
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers._try_send_images_forward", fake_forward)
+
+    with pytest.raises(RuntimeError, match="finished"):
+        await handlers._send_wiki_result(
+            DummyBot(),
+            DummyGroupEvent(),
+            ["wiki", "拉菲", "皮肤"],
+            matcher,
+        )
+
+    assert matcher.finished == [None]
+
+
+@pytest.mark.asyncio
+async def test_send_wiki_result_finishes_supplied_matcher_with_message(monkeypatch):
+    matcher = DummyMatcher()
+
+    async def fake_run(command_list, group_id, search_again=True):
+        return DummyWikiResult(TextData(text="ok"), command_list)
+
+    async def fake_build(data, command_list, user_id=None):
+        return Message("ok")
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers.run_wiki_query", fake_run)
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers.build_message", fake_build)
+
+    with pytest.raises(RuntimeError, match="finished"):
+        await handlers._send_wiki_result(None, DummyGroupEvent(), ["wiki", "help"], matcher)
+
+    assert str(matcher.finished[0]) == "ok"
 
 
 @pytest.mark.asyncio
