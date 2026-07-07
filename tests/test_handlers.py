@@ -98,6 +98,11 @@ def test_dynamic_wiki_command_uses_runtime_prefix(isolated_configs):
     isolated_configs.wiki.command_parse_on = False
 
     assert parse_dynamic_wiki_command_text("az 拉菲 皮肤") == ["wiki", "拉菲", "皮肤"]
+    assert parse_dynamic_wiki_command_text("AZ 特装型布里MKIII 原皮") == [
+        "wiki",
+        "特装型布里MKIII",
+        "原皮",
+    ]
     assert parse_dynamic_wiki_command_text("az") == ["wiki", "help"]
     assert parse_dynamic_wiki_command_text("wiki 拉菲") is None
     assert phrase_command("az拉菲皮肤") is None
