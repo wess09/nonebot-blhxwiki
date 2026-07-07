@@ -16,6 +16,7 @@ from nonebot_plugin_blhxwiki.models import (
     normalize_wiki_image_url,
 )
 from nonebot_plugin_blhxwiki.parser import (
+    build_time_key,
     normalize_build_time,
     parse_build_time,
     parse_dress_large,
@@ -38,6 +39,8 @@ def test_normalize_build_time():
     assert normalize_build_time("4:00") == "0:04:00"
     assert normalize_build_time("04:00") == "0:04:00"
     assert normalize_build_time("04:00:00") == "4:00:00"
+    assert build_time_key("0:27:00") == "00:27:00"
+    assert build_time_key("00:27:00") == "00:27:00"
 
 
 def test_normalize_wiki_image_url_strips_patchwiki_thumb_size():
@@ -83,10 +86,14 @@ async def test_parse_build_time_exact_and_nearby():
     <h1 id="firstHeading">建造时间</h1>
     <table class="wikitable sortable buildingtable">
       <tr><th>时间</th><td>舰船</td></tr>
+      <tr><th>00:27:00</th><td>常 轻 拉菲</td></tr>
       <tr><th>0:20:00</th><td>常 轻 拉菲 标枪</td></tr>
       <tr><th>4:00:00</th><td>限 重 企业</td></tr>
     </table>
     """
+    padded = await parse_wiki_page(html, ["wiki", "建造时间", "0:27:00"])
+    assert isinstance(padded, TextData)
+    assert "[常驻轻型池]拉菲" in padded.text
     exact = await parse_wiki_page(html, ["wiki", "建造时间", "4:00:00"])
     assert isinstance(exact, TextData)
     assert "[限定重型池]企业" in exact.text

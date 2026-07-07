@@ -219,24 +219,36 @@ def parse_build_time(doc: BeautifulSoup, command_list: list[str]) -> Data:
     raw_time = command_list[2]
     if not re.fullmatch(r"((0)?\d[:：])?(\d)?\d[:：]\d\d", raw_time):
         return TextData(text="格式错误，时间请使用 时:分分:秒秒 的格式喵")
-    time = normalize_build_time(raw_time)
+    time = build_time_key(raw_time)
     table = doc.select_one("table[class='wikitable sortable buildingtable']")
     rows = table.select("tr") if table else []
     if rows:
         rows = rows[1:]
-    time_list = [text_of(cell) for row in rows for cell in row.select("th")]
-    if time not in time_list:
-        nearby = sorted(time_list + [time])
-        index = nearby.index(time)
+    time_rows: list[tuple[str, str, Tag]] = []
+    for row in rows:
+        head = row.select_one("th")
+        raw = text_of(head)
+        key = build_time_key(raw)
+        if raw and key:
+            time_rows.append((key, raw, row))
+    time_map = {key: row for key, _, row in time_rows}
+    if time not in time_map:
+        key_order = sorted((key, raw) for key, raw, _ in time_rows)
+        query_label = normalize_build_time(raw_time)
+        key_order.append((time, query_label))
+        key_order.sort()
+        index = next(
+            (idx for idx, (key, raw) in enumerate(key_order) if key == time and raw == query_label),
+            0,
+        )
+        nearby = [raw for _, raw in key_order]
         min_index = max(index - 2, 0)
         max_index = min(index + 1, len(nearby) - 2)
         msg = "未找到此建造时间的舰娘，可以查询下面的相近的建造时间喵"
         for item in nearby[min_index : max_index + 1]:
             msg += f"\n{item}"
         return TextData(text=msg)
-    sorted_times = sorted(time_list)
-    index = sorted_times.index(time)
-    cells = rows[index].find_all(recursive=False) if index < len(rows) else []
+    cells = time_map[time].find_all(recursive=False)
     value = text_of(cells[1] if len(cells) > 1 else None)
     replacements = {
         "限 重 ": "[限定重型池]",
@@ -356,6 +368,14 @@ def normalize_build_time(raw_time: str) -> str:
     if re.fullmatch(r"0\d:\d\d:\d\d", time):
         return time[1:]
     return time
+
+
+def build_time_key(raw_time: str) -> str:
+    normalized = normalize_build_time(raw_time)
+    parts = normalized.split(":")
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        return ""
+    return ":".join(f"{int(part):02d}" for part in parts)
 
 
 def local_image_exists(path: str | Path) -> bool:
