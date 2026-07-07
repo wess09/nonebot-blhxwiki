@@ -1,4 +1,5 @@
 import pytest
+from bs4 import BeautifulSoup
 
 from nonebot_plugin_blhxwiki import constants, draw_data
 from nonebot_plugin_blhxwiki.config import load_runtime_name_lists
@@ -6,6 +7,7 @@ from nonebot_plugin_blhxwiki.update import (
     EQUIP_LIST_URL,
     NORMAL_POOL_URL,
     SHIP_LIST_URL,
+    _extract_equip_names,
     _format_name_list_update,
     update_equip_name_list,
     _update_equip_name_list_detail,
@@ -133,6 +135,26 @@ async def test_update_equip_name_list_collects_all_tabs(isolated_configs):
 
     assert await update_equip_name_list(fetch) == 3
     assert constants.EQUIP_LIST == ["白鹰_装备", "重樱_装备", "特殊_兵装"]
+
+
+def test_extract_equip_names_falls_back_to_content_tables():
+    doc = BeautifulSoup(
+        """
+        <div id="mw-content-text">
+          <a title="首页"></a>
+          <p><a title="装备考究舰炮篇"></a></p>
+          <table>
+            <tr>
+              <td><a title="白鹰 装备"></a></td>
+              <td><a title="试作舰载型FW-190 A-5"></a></td>
+            </tr>
+          </table>
+        </div>
+        """,
+        "html.parser",
+    )
+
+    assert _extract_equip_names(doc) == ["白鹰_装备", "试作舰载型fw-190_a-5"]
 
 
 def test_format_name_list_update_mentions_page_duplicates():

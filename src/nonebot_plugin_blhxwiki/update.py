@@ -58,11 +58,7 @@ async def update_equip_name_list(fetch_text=get_text) -> int:
 
 async def _update_equip_name_list_detail(fetch_text=get_text) -> NameListUpdateResult:
     doc = BeautifulSoup(await fetch_text(EQUIP_LIST_URL, use_cache=False), "html.parser")
-    raw_names = [
-        str(link.get("title", "")).replace(" ", "_").lower()
-        for link in doc.select("div.panel-body.tab-content a")
-        if link.get("title")
-    ]
+    raw_names = _extract_equip_names(doc)
     names = _dedupe_names(raw_names)
     if names:
         constants.EQUIP_LIST[:] = names
@@ -73,6 +69,27 @@ async def _update_equip_name_list_detail(fetch_text=get_text) -> NameListUpdateR
         unique_count=len(names),
         duplicates=_duplicate_names(raw_names),
     )
+
+
+def _extract_equip_names(doc: BeautifulSoup) -> list[str]:
+    selectors = (
+        "div.panel-body.tab-content a[title]",
+        "#mw-content-text table a[title]",
+        "div.tab-content a[title]",
+    )
+    for selector in selectors:
+        names = _title_names(doc.select(selector))
+        if names:
+            return names
+    return []
+
+
+def _title_names(links) -> list[str]:
+    return [
+        str(link.get("title", "")).replace(" ", "_").lower()
+        for link in links
+        if link.get("title")
+    ]
 
 
 async def update_normal_pool(fetch_text=get_text) -> int:

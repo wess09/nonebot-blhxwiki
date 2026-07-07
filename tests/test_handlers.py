@@ -14,7 +14,15 @@ from nonebot_plugin_blhxwiki.config import configs
 from nonebot_plugin_blhxwiki.constants import ship_tech_points_map
 from nonebot_plugin_blhxwiki.draw import ACTIVE_SHIP_MAP, ActivePool, ShipRate, draw, draw_active, load_active_pools
 from nonebot_plugin_blhxwiki.handlers import phrase_command
-from nonebot_plugin_blhxwiki.models import BufferImagesData, HelpData, ImagesData, SearchData, TechPointTableData, TextData
+from nonebot_plugin_blhxwiki.models import (
+    BufferImagesData,
+    EquipAttrData,
+    HelpData,
+    ImagesData,
+    SearchData,
+    TechPointTableData,
+    TextData,
+)
 from nonebot_plugin_blhxwiki.question import Question
 from nonebot_plugin_blhxwiki.services import (
     handle_alias_text,
@@ -354,6 +362,28 @@ async def test_run_wiki_query_uses_checker_alias_and_fetch(isolated_configs):
     result = await run_wiki_query(["wiki", "小拉菲"], group_id=1, fetch_text=fetch)
     assert result.data.name == "拉菲"
     assert result.command_list[1] == "拉菲"
+
+
+@pytest.mark.asyncio
+async def test_run_wiki_query_resolves_renamed_fw190_aliases(isolated_configs):
+    async def fetch(url: str) -> str:
+        assert "试作舰载型FW-190_A-5" in url
+        return """
+        <a title="首页"></a><a title="舰载机"></a>
+        <ul class="equip">
+          <li style="text-align:center;font-size:1.2em;background:#f9f593">试作舰载型FW-190 A-5</li>
+          <li><div>战斗机</div><div>铁血</div><b>T0</b><img src="fw.png"/></li>
+          <li><table><tr><td>伤害</td><td>100</td></tr></table></li>
+          <li><table><tr><td><div class="appShipType">航母</div></td></tr></table></li>
+        </ul>
+        """
+
+    for query in ("fw", "百舌鸟", "试作型舰载fw-190_a-5"):
+        result = await run_wiki_query(["wiki", query], group_id=1, fetch_text=fetch)
+
+        assert isinstance(result.data, EquipAttrData)
+        assert result.data.name == "试作舰载型FW-190 A-5"
+        assert result.command_list[1].startswith("试作舰载型FW-190_A-5")
 
 
 @pytest.mark.asyncio
