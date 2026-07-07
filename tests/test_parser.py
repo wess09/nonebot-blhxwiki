@@ -280,7 +280,7 @@ async def test_parse_table_and_stage():
     stage = """
     <h1 id="firstHeading">1-1</h1><div id="mw-normal-catlinks">关卡图鉴</div>
     <table class="wikitable">
-      <tr><th>1-1：近海演习</th></tr>
+      <tr><th>▶ 1-1 ：近海演习</th></tr>
       <tr><th>敌舰等级</th><td>1 ： 2 <img alt="小型.png"/></td></tr>
       <tr><th>BOSS位置</th><td>位置<br>A1<br>等级：3<br>经验：30</td></tr>
       <tr><th>油耗上限</th><td>10</td></tr>

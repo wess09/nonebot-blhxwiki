@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from random import choice
+import re
 from typing import Any, Literal
 
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -688,7 +689,7 @@ class StageData(Data):
             return super().parse(doc, command_list)
         rows = tables[0].select("tr")
         if rows:
-            self.name = text_of(rows[0]).split("：")[0]
+            self.name = _clean_stage_name(text_of(rows[0]).split("：")[0])
         for row in rows:
             if "display:none" in str(row.get("style", "")):
                 continue
@@ -715,6 +716,10 @@ class StageData(Data):
             self.pic = abs_or_raw_url(tables[1].select_one("img"))
         self.drop_table.parse(doc)
         return super().parse(doc, command_list)
+
+
+def _clean_stage_name(value: str) -> str:
+    return re.sub(r"^[^\w\u4e00-\u9fa5]+", "", value).strip()
 
 
 @dataclass
