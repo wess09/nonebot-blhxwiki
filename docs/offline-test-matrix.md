@@ -20,7 +20,7 @@
 | `/wikiconfig` 清缓存、群功能开关、涩涩开关、数据更新命令 | `tests/test_handlers.py`, `tests/test_update.py` |
 | `/reply` set/reset/delete/list 生命周期与图片段保存 | `tests/test_handlers.py` |
 | 模拟大建、活动池读取、概率校验、群禁用 | `tests/test_handlers.py` |
-| 猜老婆题目生成和消息构建 | `tests/test_handlers.py` |
+| 猜老婆普通消息入口、题目生成和消息构建 | `tests/test_handlers.py` |
 | 舰队科技筛选表与运行时数据刷新 | `tests/test_handlers.py`, `tests/test_update.py`, `tests/test_messages.py` |
 
 ## 验证命令
