@@ -356,6 +356,22 @@ def test_reply_service_lifecycle(isolated_configs):
     assert handle_reply_text("set only_command") == "参数有误喵"
 
 
+def test_reply_delete_removes_multi_digit_image_files(isolated_configs):
+    reply_path = isolated_configs.common.reply_image_path
+    (reply_path / "hello_0.png").write_bytes(b"x")
+    (reply_path / "hello_10.png").write_bytes(b"x")
+    (reply_path / "hello_extra.png").write_bytes(b"x")
+    (reply_path / "other_10.png").write_bytes(b"x")
+    isolated_configs.auto_reply.reply_command_map["hello"] = "{text:old}"
+
+    assert handle_reply_text("delete hello") == "删除成功喵"
+
+    assert not (reply_path / "hello_0.png").exists()
+    assert not (reply_path / "hello_10.png").exists()
+    assert (reply_path / "hello_extra.png").exists()
+    assert (reply_path / "other_10.png").exists()
+
+
 @pytest.mark.asyncio
 async def test_reply_message_saves_image_segments(isolated_configs, tmp_path):
     image_file = tmp_path / "reply.png"

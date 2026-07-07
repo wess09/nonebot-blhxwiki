@@ -365,7 +365,7 @@ def clear_directory(path: Path) -> None:
 
 
 def delete_reply_images(command: str) -> None:
-    pattern = re.compile(rf"{re.escape(command)}_[^_.].png")
+    pattern = re.compile(rf"{re.escape(command)}_\d+\.png")
     if not configs.common.reply_image_path.exists():
         return
     for file in configs.common.reply_image_path.iterdir():
