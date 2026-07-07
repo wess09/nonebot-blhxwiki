@@ -823,15 +823,9 @@ def _help_document() -> HtmlRenderDocument:
     eagle = _asset_url("image", "icon", "camp", "白鹰.png")
     royal = _asset_url("image", "icon", "camp", "皇家.png")
     sakura = _asset_url("image", "icon", "camp", "重樱.png")
-    base_icon = _asset_url("image", "icon", "ship", "驱逐.png")
-    ship_icon = _asset_url("image", "icon", "ship", "航母.png")
-    equip_icon = _asset_url("image", "icon", "equip", "鱼雷.png")
-    group_icon = _asset_url("image", "icon", "camp", "白鹰.png")
-    title_frame = _asset_url("image", "icon", "ship", "title.png")
     sections = [
         (
             "基础查询",
-            base_icon,
             [
                 ("wiki 拉菲", "舰船属性卡"),
                 ("wiki 533mm鱼雷", "装备属性卡"),
@@ -841,7 +835,6 @@ def _help_document() -> HtmlRenderDocument:
         ),
         (
             "舰船扩展",
-            ship_icon,
             [
                 ("wiki 拉菲 皮肤", "皮肤列表"),
                 ("wiki 拉菲 大图", "本地原图"),
@@ -854,7 +847,6 @@ def _help_document() -> HtmlRenderDocument:
         ),
         (
             "装备与建造",
-            equip_icon,
             [
                 ("wiki 五联装533mm鱼雷 出处", "装备来源"),
                 ("wiki 大建", "模拟十连"),
@@ -864,7 +856,6 @@ def _help_document() -> HtmlRenderDocument:
         ),
         (
             "群功能",
-            group_icon,
             [
                 ("添加别名 小拉菲 拉菲", "自定义别名"),
                 ("猜老婆 / 猜舰娘", "头像猜船"),
@@ -874,8 +865,8 @@ def _help_document() -> HtmlRenderDocument:
         ),
     ]
     cards = "".join(
-        _help_section(index + 1, title, icon, rows)
-        for index, (title, icon, rows) in enumerate(sections)
+        _help_section(index + 1, title, rows)
+        for index, (title, rows) in enumerate(sections)
     )
     body = f"""
     <main class="help-card">
@@ -884,8 +875,7 @@ def _help_document() -> HtmlRenderDocument:
       <div class="help-grid-lines"></div>
       <div class="camp-watermark">{_image_or_empty(eagle, '白鹰')}</div>
       <header class="help-header">
-        <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
-        <div class="type-icon">{_image_or_empty(base_icon, 'wiki')}</div>
+        <div class="header-emblem">{_image_or_empty(eagle, '碧蓝航线')}</div>
         <div class="help-title">碧蓝航线 Wiki</div>
         <div class="help-subtitle">NoneBot2 指令速查</div>
         <div class="help-badge">COMMAND</div>
@@ -995,34 +985,24 @@ def _help_document() -> HtmlRenderDocument:
         linear-gradient(180deg, rgba(255,255,255,.11), transparent);
       box-shadow: 0 16px 38px rgba(0,0,0,.24);
     }}
-    .title-frame {{
+    .header-emblem {{
       position: absolute;
-      left: 18px;
-      top: -4px;
-      width: 301px;
-      height: 94px;
+      left: 22px;
+      top: 10px;
+      width: 70px;
+      height: 68px;
+      opacity: .94;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,.45));
     }}
-    .title-frame img {{
-      width: 301px;
-      height: 94px;
+    .header-emblem img, .header-emblem .empty-image {{
+      width: 70px;
+      height: 68px;
       object-fit: contain;
-    }}
-    .type-icon {{
-      position: absolute;
-      left: 32px;
-      top: 21px;
-      width: 60px;
-      height: 60px;
-    }}
-    .type-icon img, .type-icon .empty-image {{
-      width: 60px;
-      height: 60px;
-      object-fit: contain;
-      font-size: 14px;
+      font-size: 12px;
     }}
     .help-title {{
       position: absolute;
-      left: 116px;
+      left: 108px;
       top: 18px;
       width: 360px;
       font-size: 34px;
@@ -1032,7 +1012,7 @@ def _help_document() -> HtmlRenderDocument:
     }}
     .help-subtitle {{
       position: absolute;
-      left: 119px;
+      left: 111px;
       top: 57px;
       width: 360px;
       font-size: 16px;
@@ -1203,7 +1183,7 @@ def _help_document() -> HtmlRenderDocument:
       display: flex;
       align-items: center;
       height: 54px;
-      padding: 8px 14px 8px 58px;
+      padding: 8px 14px 8px 66px;
       background:
         linear-gradient(90deg, rgba(0,0,0,.48), rgba(20,72,98,.28), transparent),
         rgba(0,0,0,{ALPHA_127});
@@ -1213,31 +1193,22 @@ def _help_document() -> HtmlRenderDocument:
       font-weight: 700;
       text-shadow: 0 2px 2px rgba(0,0,0,.6);
     }}
-    .section-index {{
+    .section-mark {{
       position: absolute;
-      right: 16px;
-      top: 8px;
-      color: rgba(246,212,111,.9);
-      font-size: 18px;
-      line-height: 24px;
-      font-weight: 700;
-    }}
-    .section-icon {{
-      position: absolute;
-      left: 15px;
-      top: 9px;
-      width: 36px;
-      height: 36px;
+      left: 16px;
+      top: 11px;
+      width: 34px;
+      height: 32px;
       display: flex;
       align-items: center;
       justify-content: center;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,.5));
-    }}
-    .section-icon img, .section-icon .empty-image {{
-      width: 36px;
-      height: 36px;
-      object-fit: contain;
-      font-size: 10px;
+      border: 1px solid rgba(246,212,111,.62);
+      background: rgba(246,212,111,.14);
+      color: #f8dc77;
+      font-size: 18px;
+      line-height: 30px;
+      font-weight: 700;
+      box-shadow: inset 0 0 12px rgba(246,212,111,.08);
     }}
     .help-row {{
       position: relative;
@@ -1302,7 +1273,7 @@ def _help_document() -> HtmlRenderDocument:
     return HtmlRenderDocument(_page("碧蓝航线 Wiki 帮助", body, css, width, height), width, height)
 
 
-def _help_section(index: int, title: str, icon: str, rows: list[tuple[str, str]]) -> str:
+def _help_section(index: int, title: str, rows: list[tuple[str, str]]) -> str:
     rendered_rows = "".join(
         "<div class='help-row'>"
         f"<div class='help-command'>{_e(command)}</div>"
@@ -1313,9 +1284,8 @@ def _help_section(index: int, title: str, icon: str, rows: list[tuple[str, str]]
     return f"""
     <section class="help-section">
       <div class="help-section-title">
-        <div class="section-icon">{_image_or_empty(icon, title)}</div>
+        <div class="section-mark">0{index}</div>
         <span>{_e(title)}</span>
-        <div class="section-index">0{index}</div>
       </div>
       {rendered_rows}
     </section>
