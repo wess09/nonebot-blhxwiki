@@ -72,6 +72,45 @@ def test_local_render_assets_are_embedded_as_data_uri(tmp_path):
     assert url.startswith("data:image/png;base64,")
 
 
+def test_render_html_keeps_legacy_component_coordinates():
+    ship_html = build_render_document(
+        ShipAttrData(name="拉菲", level="稀有", camp="白鹰", type="驱逐")
+    ).html
+    assert "left: 150px;" in ship_html
+    assert "top: 5px;" in ship_html
+    assert "width: 301px;" in ship_html
+    assert "height: 94px;" in ship_html
+
+    equip_html = build_render_document(
+        EquipAttrData(name="五联装533mm鱼雷", type="鱼雷", tag="雷击", level=4, tno=3)
+    ).html
+    assert "left: 224px;" in equip_html
+    assert "width: 576px;" in equip_html
+
+    special_html = build_render_document(
+        SpecialEquipData(name="勇敢的美梦枕", owner="拉菲", level=4, tno=3, use="驱逐")
+    ).html
+    assert "special-use" in special_html
+    assert "适用舰种" in special_html
+
+    draw_html = build_render_document(
+        DrawResultData(results=[DrawResultItem("R", str(index)) for index in range(10)])
+    ).html
+    for x, y in (
+        (50, 50),
+        (180, 50),
+        (310, 50),
+        (440, 50),
+        (570, 50),
+        (180, 200),
+        (310, 200),
+        (440, 200),
+        (570, 200),
+        (700, 200),
+    ):
+        assert f"--x:{x}px;--y:{y}px" in draw_html
+
+
 @pytest.mark.asyncio
 async def test_build_text_message():
     message = await build_message(TextData(text="测试"), ["wiki", "help"], user_id=123)
