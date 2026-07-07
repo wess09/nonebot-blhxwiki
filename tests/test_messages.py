@@ -433,6 +433,13 @@ async def test_plain_data_messages_and_none_result(monkeypatch):
     msg = await build_message(None, ["wiki", "未知"], user_id=1)
     assert "页面解析有误" in str(msg)
 
+    async def fail_data_to_message(data):
+        raise OSError("missing head")
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.messages.data_to_message", fail_data_to_message)
+    failed = await build_message(ImagesData(images=["missing.png"]), ["wiki", "皮肤"], user_id=1)
+    assert "/wikiconfig updateShipIcon" in str(failed)
+
 
 @pytest.mark.asyncio
 async def test_buffer_images_with_pillow_and_bytes_and_path(tmp_path):

@@ -45,7 +45,11 @@ async def build_message(data: Data | None, command_list: list[str], user_id: int
             message += MessageSegment.text(extra)
         return message
     except OSError as exc:
-        return Message(f"图片读取失败，可能是数据文件不是最新版本喵\n{exc}")
+        return Message(
+            "图片读取失败，可能是数据文件不是最新版本喵\n"
+            "如果是大建报错请使用命令 /wikiconfig updateShipIcon 更新舰娘头像数据喵\n"
+            f"{exc}"
+        )
     except Exception as exc:
         return Message(f"出错了喵 QAQ\n{exc}")
 
