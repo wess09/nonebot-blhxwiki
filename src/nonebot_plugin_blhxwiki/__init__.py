@@ -32,4 +32,12 @@ def _nonebot_initialized() -> bool:
 
 
 if _nonebot_initialized():
+    from nonebot import get_driver
+
+    from .config_reload import start_config_hot_reload, stop_config_hot_reload
+
+    driver = get_driver()
+    driver.on_startup(start_config_hot_reload)
+    driver.on_shutdown(stop_config_hot_reload)
+
     from . import handlers as handlers

@@ -1,4 +1,5 @@
 from nonebot_plugin_blhxwiki import constants
+from nonebot_plugin_blhxwiki import config_reload
 from nonebot_plugin_blhxwiki.config import ConfigStore, _first_existing_data_root, save_yaml_map
 
 
@@ -55,3 +56,27 @@ def test_config_store_loads_runtime_name_lists(tmp_path):
         constants.SHIP_LIST[:] = old_ship
         constants.EQUIP_LIST[:] = old_equip
         constants.NAME_LIST[:] = old_names
+
+
+def test_config_hot_reload_detects_yaml_changes(isolated_configs):
+    config_dir = isolated_configs.common.config_path
+    config_reload._snapshots = config_reload.take_config_snapshots(config_dir)
+    assert isolated_configs.wiki.command_parse_on is True
+
+    save_yaml_map(
+        isolated_configs.wiki.file_path(isolated_configs.common),
+        {
+            "ship_equip_efficiency_on": False,
+            "image_noise_on": False,
+            "command_parse_on": False,
+            "gauss_ship_ban_list": [],
+            "draw_ship_ban_list": [],
+            "setu_list": [],
+        },
+    )
+
+    change = __import__("asyncio").run(config_reload.reload_configs_if_changed(config_dir))
+
+    assert change.changed is True
+    assert "WikiConfig.yml" in change.files
+    assert isolated_configs.wiki.command_parse_on is False
