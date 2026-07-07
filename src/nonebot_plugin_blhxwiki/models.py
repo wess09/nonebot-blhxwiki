@@ -29,7 +29,26 @@ def abs_or_raw_url(node: Tag | None, attr: str = "src") -> str:
     if node is None:
         return ""
     value = node.get(attr, "")
-    return str(value)
+    return normalize_wiki_image_url(str(value))
+
+
+def normalize_wiki_image_url(value: str) -> str:
+    text = value.strip()
+    if not text:
+        return ""
+    if text.startswith("//"):
+        text = "https:" + text
+    elif text.startswith("/"):
+        text = "https://wiki.biligame.com" + text
+
+    marker = "/images/blhx/thumb/"
+    if marker not in text:
+        return text
+    prefix, thumb_path = text.split(marker, 1)
+    parts = thumb_path.split("/")
+    if len(parts) < 4:
+        return text
+    return f"{prefix}/images/blhx/{parts[0]}/{parts[1]}/{parts[2]}"
 
 
 @dataclass

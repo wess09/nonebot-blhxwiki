@@ -12,6 +12,7 @@ from nonebot_plugin_blhxwiki.models import (
     SpecialEquipData,
     StageData,
     TextData,
+    normalize_wiki_image_url,
 )
 from nonebot_plugin_blhxwiki.parser import (
     normalize_build_time,
@@ -33,6 +34,18 @@ def test_normalize_build_time():
     assert normalize_build_time("4:00") == "0:04:00"
     assert normalize_build_time("04:00") == "0:04:00"
     assert normalize_build_time("04:00:00") == "4:00:00"
+
+
+def test_normalize_wiki_image_url_strips_patchwiki_thumb_size():
+    assert (
+        normalize_wiki_image_url(
+            "//patchwiki.biligame.com/images/blhx/thumb/a/ab/skill.png/80px-skill.png"
+        )
+        == "https://patchwiki.biligame.com/images/blhx/a/ab/skill.png"
+    )
+    assert normalize_wiki_image_url("/images/blhx/a/ab/ship.png") == (
+        "https://wiki.biligame.com/images/blhx/a/ab/ship.png"
+    )
 
 
 def test_parse_build_time_panel():
@@ -98,7 +111,7 @@ async def test_parse_ship_attribute_from_minimal_html():
       <tr></tr><tr></tr><tr></tr><tr></tr><tr></tr>
     </table>
     <table class="wikitable sv-skill">
-      <tr></tr><tr><td><img src="skill.png"/>所罗门战神</td><td>技能描述</td></tr>
+      <tr></tr><tr><td><img src="//patchwiki.biligame.com/images/blhx/thumb/a/ab/skill.png/80px-skill.png"/>所罗门战神</td><td>技能描述</td></tr>
     </table>
     <table class="wikitable sv-equipment">
       <tr></tr><tr></tr>
@@ -113,6 +126,7 @@ async def test_parse_ship_attribute_from_minimal_html():
     assert data.type == "驱逐"
     assert data.naijiu == "200"
     assert data.skill[0].name.endswith("所罗门战神")
+    assert data.skill[0].pic == "https://patchwiki.biligame.com/images/blhx/a/ab/skill.png"
 
 
 @pytest.mark.asyncio
