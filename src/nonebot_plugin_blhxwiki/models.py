@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from random import choice
 from re import sub
-from typing import Any
+from typing import Any, Literal
 
 from bs4 import BeautifulSoup, Tag
 
@@ -693,6 +693,18 @@ class StageData(Data):
 @dataclass
 class BufferImagesData(Data):
     images: list[Any] = field(default_factory=list)
+
+
+@dataclass
+class DrawResultItem:
+    rarity: Literal["UR", "SSR", "SR", "R", "N"] | str
+    name: str
+    pic: str = ""
+
+
+@dataclass
+class DrawResultData(Data):
+    results: list[DrawResultItem] = field(default_factory=list)
 
 
 def normalize_visible(value: str) -> str:

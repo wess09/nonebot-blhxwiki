@@ -15,6 +15,7 @@ from .models import (
     AutoReplyData,
     BufferImagesData,
     Data,
+    DrawResultData,
     EquipAttrData,
     EquipData,
     ImagesData,
@@ -72,10 +73,13 @@ async def data_to_message(data: Data) -> Message:
             elif isinstance(image, Image.Image):
                 message += MessageSegment.image(image_to_bytes(image))
             else:
-                message += MessageSegment.image(render_to_png_bytes(image))
+                message += MessageSegment.image(await render_to_png_bytes(image))
         return message
-    if isinstance(data, (ShipAttrData, EquipAttrData, SpecialEquipData, ShipEquipData, StageData)):
-        return Message(MessageSegment.image(render_to_png_bytes(data)))
+    if isinstance(
+        data,
+        (ShipAttrData, EquipAttrData, SpecialEquipData, ShipEquipData, StageData, DrawResultData),
+    ):
+        return Message(MessageSegment.image(await render_to_png_bytes(data)))
     if isinstance(data, (ShipData, EquipData)):
         message = Message(data.plain_text())
         pic = getattr(data, "pic", "")

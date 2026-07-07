@@ -10,6 +10,8 @@ from nonebot_plugin_blhxwiki.models import (
     AudioData,
     AutoReplyData,
     BufferImagesData,
+    DrawResultData,
+    DrawResultItem,
     EquipAttrData,
     EquipData,
     ImagesData,
@@ -21,11 +23,12 @@ from nonebot_plugin_blhxwiki.models import (
     StageData,
     TextData,
 )
-from nonebot_plugin_blhxwiki.render import render_to_png_bytes
+from nonebot_plugin_blhxwiki.render import build_render_document, render_to_png_bytes
 from nonebot_plugin_blhxwiki.config import CommonPaths
 
 
-def test_render_ship_attr_to_png_bytes():
+@pytest.mark.asyncio
+async def test_render_ship_attr_to_png_bytes(monkeypatch):
     data = ShipAttrData(
         name="拉菲",
         level="稀有",
@@ -34,9 +37,30 @@ def test_render_ship_attr_to_png_bytes():
         naijiu="100",
         skill=[],
     )
-    image = render_to_png_bytes(data)
+    async def fake_html_to_pic(html, **kwargs):
+        assert "ship-card" in html
+        assert kwargs["viewport"] == {"width": 1280, "height": 720}
+        return b"\x89PNG\r\n\x1a\nhtmlrender"
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.render._html_renderer", lambda: fake_html_to_pic)
+    image = await render_to_png_bytes(data)
     assert image.startswith(b"\x89PNG")
-    assert len(image) > 1000
+    assert b"htmlrender" in image
+
+
+def test_render_documents_keep_legacy_dimensions_and_surfaces():
+    samples = [
+        (ShipAttrData(name="拉菲", level="稀有", camp="白鹰", type="驱逐", naijiu="100"), 1280, "ship-card"),
+        (EquipAttrData(name="炮", type="舰炮", tag="驱逐炮", attr="伤害:10", use={"驱逐": 1}), 576, "equip-card"),
+        (SpecialEquipData(name="专武", owner="拉菲", attr="属性:好", use="驱逐"), 576, "equip-card"),
+        (StageData(name="1-1", level="1"), 1280, "stage-card"),
+        (DrawResultData(results=[DrawResultItem("SSR", "拉菲")]), 840, "draw-card"),
+        (ShipEquipData(), 2170, "ship-equip-card"),
+    ]
+    for data, width, marker in samples:
+        document = build_render_document(data)
+        assert document.width == width
+        assert marker in document.html
 
 
 @pytest.mark.asyncio
@@ -114,6 +138,9 @@ async def test_audio_and_auto_reply_messages(tmp_path):
 
 @pytest.mark.asyncio
 async def test_renderable_data_types_to_image_messages():
+    async def fake_html_to_pic(html, **kwargs):
+        return b"\x89PNG\r\n\x1a\nhtmlrender"
+
     samples = [
         ShipAttrData(name="拉菲", level="稀有", camp="白鹰", type="驱逐", naijiu="100"),
         EquipAttrData(name="炮", type="舰炮", tag="驱逐炮", attr="伤害:10", use={"驱逐": 1}),
@@ -121,9 +148,13 @@ async def test_renderable_data_types_to_image_messages():
         ShipEquipData(),
         StageData(name="1-1", level="1"),
     ]
-    for data in samples:
-        msg = await data_to_message(data)
-        assert "image" in str(msg)
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(
+            "nonebot_plugin_blhxwiki.render._html_renderer", lambda: fake_html_to_pic
+        )
+        for data in samples:
+            msg = await data_to_message(data)
+            assert "image" in str(msg)
 
 
 @pytest.mark.asyncio

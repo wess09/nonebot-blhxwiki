@@ -1,135 +1,1328 @@
 from __future__ import annotations
 
-import io
-import textwrap
+from dataclasses import dataclass
+from html import escape
 from pathlib import Path
-
-from PIL import Image, ImageDraw, ImageFont
+from urllib.parse import quote
 
 from .config import configs
 from .models import (
     Data,
+    DrawResultData,
+    DrawResultItem,
     EquipAttrData,
+    EquipLabelData,
     ShipAttrData,
     ShipEquipData,
     SpecialEquipData,
     StageData,
 )
 
+MAP_EQUIP_USE = [
+    "驱逐",
+    "轻巡",
+    "重巡",
+    "超巡",
+    "战巡",
+    "战列",
+    "轻航",
+    "航母",
+    "航战",
+    "潜母",
+    "重炮",
+    "潜艇",
+    "维修",
+    "运输",
+    "风帆",
+]
 
-def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = [
-        configs.common.ttf,
-        Path("C:/Windows/Fonts/msyh.ttc"),
-        Path("C:/Windows/Fonts/simhei.ttf"),
-        Path("C:/Windows/Fonts/simsun.ttc"),
-    ]
-    for path in candidates:
-        if path.exists():
-            return ImageFont.truetype(str(path), size)
-    return ImageFont.load_default()
+MAP_SHIP_RARITY = {
+    "海上传奇": 5,
+    "超稀有": 4,
+    "精锐": 3,
+    "稀有": 2,
+    "普通": 1,
+    "最高方案": 24,
+    "决战方案": 25,
+}
 
-
-def _wrap_text(text: str, width: int = 34) -> list[str]:
-    lines: list[str] = []
-    for raw_line in str(text).splitlines() or [""]:
-        if not raw_line:
-            lines.append("")
-            continue
-        lines.extend(textwrap.wrap(raw_line, width=width, replace_whitespace=False) or [raw_line])
-    return lines
-
-
-def _card(title: str, rows: list[tuple[str, str]], width: int = 960) -> Image.Image:
-    title_font = _font(34)
-    label_font = _font(22)
-    value_font = _font(22)
-    line_height = 34
-    padding = 28
-    wrapped_rows: list[tuple[str, list[str]]] = [
-        (label, _wrap_text(value, 42)) for label, value in rows if value not in (None, "")
-    ]
-    height = padding * 2 + 52 + sum(max(1, len(lines)) * line_height + 10 for _, lines in wrapped_rows)
-    image = Image.new("RGB", (width, max(height, 240)), (245, 248, 252))
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, width, 82), fill=(44, 72, 102))
-    draw.text((padding, 22), title, font=title_font, fill=(255, 255, 255))
-    y = 100
-    for label, lines in wrapped_rows:
-        draw.text((padding, y), label, font=label_font, fill=(66, 91, 118))
-        x = 180
-        for line in lines:
-            draw.text((x, y), line, font=value_font, fill=(28, 35, 43))
-            y += line_height
-        y += 10
-    return image
+DRAW_RARITY_COLORS = {
+    "UR": "#ff2525",
+    "SSR": "#ebd07f",
+    "SR": "#8307ff",
+    "R": "#1bb7eb",
+    "N": "#dbdcdf",
+}
 
 
-def render_to_png_bytes(data: Data) -> bytes:
-    image = render_to_image(data)
-    output = io.BytesIO()
-    image.save(output, "PNG")
-    return output.getvalue()
+@dataclass(frozen=True)
+class HtmlRenderDocument:
+    html: str
+    width: int
+    height: int
 
 
-def render_to_image(data: Data) -> Image.Image:
+def build_render_document(data: Data) -> HtmlRenderDocument:
     if isinstance(data, ShipAttrData):
-        attrs = [
-            ("稀有度", data.level),
-            ("阵营/类型", f"{data.camp} {data.type}".strip()),
-            ("代号", data.code),
-            ("建造时间", data.time),
-            ("耐久", data.naijiu),
-            ("装甲", data.zhuangjia),
-            ("装填", data.zhuangtian),
-            ("炮击", data.paoji),
-            ("雷击", data.leiji),
-            ("机动", data.jidong),
-            ("防空", data.fangkong),
-            ("航空", data.hangkong),
-            ("命中", data.mingzhong),
-            ("反潜", data.fanqian),
-            ("幸运", data.xingyun),
-            ("技能", "\n".join(f"{skill.name}: {skill.detail}" for skill in data.skill)),
-            ("获得途径", " / ".join(x for x in [data.normal_from, data.active_from, data.file_from, data.other_from] if x)),
-        ]
-        return _card(data.name or "舰船属性", attrs, 1080)
+        return _ship_attr_document(data)
     if isinstance(data, EquipAttrData):
-        rows = [
-            ("类型", data.type),
-            ("标签", data.tag),
-            ("稀有度", f"T{data.tno} / {data.level}"),
-            ("属性", data.attr),
-            ("适用舰种", "、".join(data.use.keys())),
-        ]
-        return _card(data.name or "装备属性", rows)
+        return _equip_attr_document(data)
     if isinstance(data, SpecialEquipData):
-        rows = [
-            ("所属", data.owner or ""),
-            ("稀有度", f"T{data.tno} / {data.level}"),
-            ("属性", data.attr),
-            ("适用舰种", data.use),
-        ]
-        return _card(data.name or "特殊兵装", rows)
+        return _special_equip_document(data)
     if isinstance(data, ShipEquipData):
-        rows: list[tuple[str, str]] = []
-        for index, equip_list in enumerate(data.equip_lists, start=1):
-            values = [item.text for item in equip_list if item.text.strip()]
-            if values:
-                rows.append((f"槽位 {index}", " / ".join(values)))
-        for item in data.special_equip_list:
-            values = "、".join(icon.name for icon in item.list)
-            rows.append(("特殊配装", f"{values}\n{item.msg}".strip()))
-        return _card("配装推荐", rows, 1080)
+        return _ship_equip_document(data)
     if isinstance(data, StageData):
-        rows = [
-            ("敌舰等级", data.level),
-            ("经验", data.exp),
-            ("BOSS", data.boss.replace("|||", "\n")),
-            ("BOSS等级", data.boss_level),
-            ("油耗上限", data.cost_limit),
-            ("旗舰刷新", data.times_min),
-            ("掉落", "\n".join(f"{line.label}: " + "、".join(item.name for item in line.drop_item_list) for line in data.drop_table.drop_line_list)),
-        ]
-        return _card(data.name or "关卡信息", rows, 1080)
-    return _card("碧蓝航线 Wiki", [("内容", data.plain_text())])
+        return _stage_document(data)
+    if isinstance(data, DrawResultData):
+        return _draw_result_document(data)
+    return _plain_document(data.plain_text())
+
+
+async def render_to_png_bytes(data: Data) -> bytes:
+    document = build_render_document(data)
+    render_html = _html_renderer()
+    return await render_html(
+        document.html,
+        wait=0,
+        full_page=True,
+        type="png",
+        device_scale_factor=1,
+        viewport={"width": document.width, "height": document.height},
+    )
+
+
+def _html_renderer():
+    from nonebot_plugin_htmlrender import html_to_pic
+
+    return html_to_pic
+
+
+def _page(title: str, body: str, css: str, width: int, height: int | None = None) -> str:
+    fixed_height = f"height: {height}px;" if height else "min-height: 1px;"
+    return f"""<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{escape(title)}</title>
+  <style>
+    {_base_css()}
+    html, body {{
+      margin: 0;
+      width: {width}px;
+      {fixed_height}
+      overflow: hidden;
+      background: transparent;
+    }}
+    {css}
+  </style>
+</head>
+<body>{body}</body>
+</html>"""
+
+
+def _base_css() -> str:
+    font = _file_url(configs.common.ttf)
+    font_face = (
+        "@font-face { font-family: 'SourceHan'; src: url('" + font + "'); }"
+        if font
+        else ""
+    )
+    return f"""
+    {font_face}
+    * {{
+      box-sizing: border-box;
+    }}
+    body {{
+      font-family: 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      color: white;
+      letter-spacing: 0;
+    }}
+    img {{
+      display: block;
+      object-fit: cover;
+    }}
+    .fit-contain {{
+      object-fit: contain;
+    }}
+    .empty-image {{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,.84);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.02)),
+        repeating-linear-gradient(45deg, rgba(0,0,0,.18) 0 8px, rgba(0,0,0,.08) 8px 16px);
+      border: 1px solid rgba(255,255,255,.4);
+    }}
+    .nowrap {{
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+    """
+
+
+def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
+    width = 1280
+    height = 720
+    rarity = _ship_rarity_no(data)
+    background = _asset_url("image", "icon", "rarity", f"bg_{rarity}.png")
+    camp = data.camp or "余烬"
+    camp_icon = _asset_url("image", "icon", "camp", f"{camp}.png") or _asset_url(
+        "image", "icon", "camp", "其他联动.png"
+    )
+    title_frame = _asset_url("image", "icon", "ship", "title.png")
+    type_icon = _asset_url("image", "icon", "ship", f"{data.type}.png")
+    ship_art = _best_ship_art(data)
+    attrs = _ship_attrs(data)
+    skills = "".join(_ship_skill(skill) for skill in data.skill) or (
+        "<div class='skill empty-skill'><div class='skill-detail'>暂无技能数据</div></div>"
+    )
+    from_rows = _ship_from_rows(data)
+    equip_table = _ship_equip_efficiency_table(data)
+
+    attr_cells = "".join(
+        _ship_attr_cell(index, label, value) for index, (label, value) in enumerate(attrs, start=1)
+    )
+    body = f"""
+    <main class="ship-card">
+      <div class="ship-bg"></div>
+      <div class="ship-art">{_image_or_empty(ship_art, data.name or '舰船立绘')}</div>
+      <div class="camp-icon">{_image_or_empty(camp_icon, camp)}</div>
+      <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
+      <div class="type-icon">{_image_or_empty(type_icon, data.type)}</div>
+      <div class="ship-name nowrap">{_e(data.name or '舰船属性')}</div>
+      <div class="ship-code nowrap">{_e(data.code)}</div>
+      <section class="ship-panel">
+        <div class="attr-grid">{attr_cells}</div>
+        <div class="skills">{skills}</div>
+        <table class="ship-source">
+          <tr>
+            <th>建造时间</th>
+            <td>{_e(data.time or '无')}</td>
+          </tr>
+          <tr>
+            <th>其他途径</th>
+            <td>{from_rows}</td>
+          </tr>
+        </table>
+        {equip_table}
+      </section>
+    </main>
+    """
+    css = f"""
+    .ship-card {{
+      position: relative;
+      width: {width}px;
+      height: {height}px;
+      overflow: hidden;
+      background:
+        linear-gradient(120deg, rgba(245,210,58,.92), rgba(135,152,75,.75)),
+        radial-gradient(circle at 22% 46%, rgba(255,255,255,.46), transparent 42%),
+        #5f703a;
+    }}
+    .ship-bg {{
+      position: absolute;
+      inset: 0;
+      background-image: {_css_url(background)};
+      background-size: cover;
+      background-position: center;
+    }}
+    .ship-bg::after {{
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.06), transparent 38%, rgba(0,0,0,.2)),
+        repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 1px, transparent 1px 42px);
+    }}
+    .ship-art {{
+      position: absolute;
+      left: 50px;
+      top: 0;
+      width: 525px;
+      height: 788px;
+      overflow: hidden;
+    }}
+    .ship-art img {{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }}
+    .camp-icon {{
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 160px;
+      height: 160px;
+    }}
+    .camp-icon img {{
+      width: 160px;
+      height: 160px;
+      object-fit: contain;
+    }}
+    .title-frame {{
+      position: absolute;
+      left: 150px;
+      top: 5px;
+      width: 380px;
+      height: 96px;
+    }}
+    .title-frame img {{
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }}
+    .title-frame .empty-image {{
+      border: 0;
+      background: rgba(0,0,0,.55);
+      clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+    }}
+    .type-icon {{
+      position: absolute;
+      left: 164px;
+      top: 30px;
+      width: 60px;
+      height: 60px;
+    }}
+    .type-icon img, .type-icon .empty-image {{
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      font-size: 16px;
+    }}
+    .ship-name {{
+      position: absolute;
+      left: 235px;
+      top: 35px;
+      width: 210px;
+      text-align: center;
+      font-size: 20px;
+      line-height: 28px;
+      text-shadow: 0 2px 2px rgba(0,0,0,.65);
+    }}
+    .ship-code {{
+      position: absolute;
+      left: 235px;
+      top: 68px;
+      width: 210px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 18px;
+      color: rgba(255,255,255,.9);
+      text-shadow: 0 1px 2px rgba(0,0,0,.7);
+    }}
+    .ship-panel {{
+      position: absolute;
+      left: 680px;
+      top: 20px;
+      width: 570px;
+      min-height: 190px;
+      max-height: 690px;
+      padding: 10px;
+      overflow: hidden;
+      background: rgba(100,100,100,.2);
+      border: 1px solid rgba(255,255,255,.95);
+    }}
+    .attr-grid {{
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px 10px;
+    }}
+    .ship-attr {{
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      height: 30px;
+      min-width: 0;
+    }}
+    .ship-attr-icon {{
+      width: 30px;
+      height: 30px;
+      background: rgba(0,0,0,.5);
+    }}
+    .ship-attr-icon img {{
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+    }}
+    .ship-attr-body {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 0;
+      padding: 2px;
+      background: rgba(50,50,50,.5);
+      font-size: 20px;
+      line-height: 26px;
+    }}
+    .ship-attr-label {{
+      color: #fff;
+    }}
+    .ship-attr-value {{
+      color: #fff200;
+      margin-left: 5px;
+    }}
+    .skills {{
+      margin-top: 40px;
+    }}
+    .skill {{
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      width: 570px;
+      min-height: 80px;
+      margin-left: -10px;
+      margin-bottom: 0;
+      padding: 3px;
+      background: rgba(50,50,50,.5);
+      border: 1px solid white;
+    }}
+    .skill-icon {{
+      width: 80px;
+      height: 80px;
+    }}
+    .skill-icon img, .skill-icon .empty-image {{
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      font-size: 13px;
+    }}
+    .skill-detail {{
+      align-self: center;
+      padding: 0 10px;
+      font-size: 16px;
+      line-height: 22px;
+      color: white;
+    }}
+    .skill-name {{
+      color: #fff200;
+    }}
+    .empty-skill {{
+      display: block;
+      padding: 14px;
+      min-height: 52px;
+    }}
+    .ship-source, .equip-efficiency {{
+      width: 570px;
+      margin-left: -10px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: rgba(50,50,50,.5);
+      font-size: 20px;
+      line-height: 26px;
+    }}
+    .ship-source th {{
+      width: 100px;
+      font-weight: normal;
+      color: white;
+    }}
+    .ship-source th, .ship-source td, .equip-efficiency td {{
+      border: 1px solid white;
+      text-align: center;
+      padding: 0 4px;
+      min-height: 26px;
+    }}
+    .ship-source td {{
+      color: white;
+    }}
+    .equip-efficiency {{
+      margin-top: 6px;
+      font-size: 18px;
+    }}
+    .equip-efficiency td {{
+      height: 30px;
+    }}
+    """
+    return HtmlRenderDocument(_page(data.name or "舰船属性", body, css, width, height), width, height)
+
+
+def _equip_attr_document(data: EquipAttrData) -> HtmlRenderDocument:
+    return _equip_common_document(
+        title=data.name or "装备属性",
+        level=data.level,
+        tno=data.tno,
+        pic=data.pic,
+        attr=data.attr,
+        type_text=data.type,
+        tag_text=data.tag,
+        use=data.use,
+        owner_text=None,
+    )
+
+
+def _special_equip_document(data: SpecialEquipData) -> HtmlRenderDocument:
+    use_map = {name: 0 for name in MAP_EQUIP_USE if name and name in data.use}
+    return _equip_common_document(
+        title=data.name or "特殊兵装",
+        level=data.level,
+        tno=data.tno,
+        pic=data.pic,
+        attr=data.attr,
+        type_text=data.owner or "",
+        tag_text="专属兵装" if data.owner else "",
+        use=use_map,
+        owner_text=data.owner,
+    )
+
+
+def _equip_common_document(
+    *,
+    title: str,
+    level: int,
+    tno: int,
+    pic: str,
+    attr: str,
+    type_text: str,
+    tag_text: str,
+    use: dict[str, int],
+    owner_text: str | None,
+) -> HtmlRenderDocument:
+    width = 576
+    attr_rows = _equip_attr_rows(attr)
+    height = max(360, 205 + len(attr_rows) * 43 + 175 + 15)
+    level_bg = _asset_url("image", "icon", "equip", f"level_{level}.png")
+    t_icon = _asset_url("image", "icon", "equip", f"T{tno}.png")
+    resolved_pic = _image_url(pic)
+    attrs = "".join(_equip_attr_row(label, value, depth, is_desc) for label, value, depth, is_desc in attr_rows)
+    use_grid = "".join(_equip_use_item(index, name, use.get(name)) for index, name in enumerate(MAP_EQUIP_USE, start=1))
+    type_color = "#646464" if owner_text else ("#0b4fff" if type_text in {"设备", "货物", "唯一设备"} else "#d00000")
+    tag_color = "#d00000" if owner_text else "rgba(100,100,100,.78)"
+    body = f"""
+    <main class="equip-card">
+      <div class="equip-title nowrap">{_e(title)}</div>
+      <div class="level-bg">{_image_or_empty(level_bg, f'Lv{level}')}</div>
+      <div class="equip-icon">{_image_or_empty(resolved_pic, title)}</div>
+      <div class="t-icon">{_image_or_empty(t_icon, f'T{tno}')}</div>
+      <div class="equip-badge equip-type nowrap">{_e(type_text)}</div>
+      <div class="equip-badge equip-tag nowrap">{_e(tag_text)}</div>
+      <section class="equip-attrs">{attrs}</section>
+      <section class="use-grid">{use_grid}</section>
+    </main>
+    """
+    css = f"""
+    .equip-card {{
+      position: relative;
+      width: {width}px;
+      min-height: {height}px;
+      padding-top: 0;
+      overflow: hidden;
+      background: rgba(100,100,100,.78);
+    }}
+    .equip-card::before {{
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.12)),
+        repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 16px);
+      pointer-events: none;
+    }}
+    .equip-title {{
+      position: relative;
+      height: 43px;
+      padding: 3px 12px;
+      text-align: center;
+      font-size: 30px;
+      line-height: 37px;
+      background: rgba(0,0,0,.5);
+    }}
+    .level-bg {{
+      position: relative;
+      margin: 0 auto 5px;
+      width: 576px;
+      height: 165px;
+    }}
+    .level-bg img {{
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }}
+    .level-bg .empty-image {{
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background:
+        linear-gradient(135deg, rgba(255,226,64,.75), rgba(146,93,16,.9)),
+        repeating-linear-gradient(135deg, rgba(255,255,255,.2) 0 1px, transparent 1px 36px);
+      font-size: 36px;
+      text-shadow: 0 2px 2px rgba(0,0,0,.5);
+    }}
+    .equip-icon {{
+      position: absolute;
+      left: 224px;
+      top: 28px;
+      width: 128px;
+      height: 128px;
+      z-index: 2;
+    }}
+    .equip-icon img, .equip-icon .empty-image {{
+      width: 128px;
+      height: 128px;
+      object-fit: contain;
+      font-size: 18px;
+    }}
+    .t-icon {{
+      position: absolute;
+      left: 512px;
+      top: 7px;
+      width: 32px;
+      height: 45px;
+      z-index: 3;
+    }}
+    .t-icon img, .t-icon .empty-image {{
+      width: 32px;
+      height: 45px;
+      object-fit: contain;
+      font-size: 12px;
+    }}
+    .equip-badge {{
+      position: absolute;
+      left: 20px;
+      z-index: 3;
+      width: 100px;
+      height: 30px;
+      padding: 3px 5px;
+      text-align: center;
+      font-size: 20px;
+      line-height: 24px;
+      color: white;
+    }}
+    .equip-type {{
+      top: 128px;
+      background: {type_color};
+    }}
+    .equip-tag {{
+      top: 168px;
+      background: {tag_color};
+    }}
+    .equip-attrs {{
+      position: relative;
+      z-index: 2;
+      padding-top: 0;
+    }}
+    .equip-row {{
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+      min-height: 35px;
+      padding: 3px 15px;
+      background: rgba(0,0,0,.5);
+      font-size: 24px;
+      line-height: 29px;
+    }}
+    .equip-row.depth-1 {{
+      margin-left: 15px;
+      width: 546px;
+    }}
+    .equip-row.depth-2 {{
+      margin-left: 30px;
+      width: 531px;
+    }}
+    .equip-row.depth-3 {{
+      margin-left: 45px;
+      width: 516px;
+    }}
+    .equip-label {{
+      color: white;
+    }}
+    .equip-value {{
+      color: #fff200;
+      text-align: right;
+      min-width: 80px;
+    }}
+    .equip-desc {{
+      display: block;
+      margin-left: 15px;
+      width: 546px;
+      padding: 3px 20px;
+      color: #00ff00;
+      text-align: left;
+      white-space: normal;
+    }}
+    .use-grid {{
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(5, 52px);
+      grid-auto-rows: 40px;
+      justify-content: start;
+      gap: 8px 52px;
+      margin: 0 15px 15px;
+      padding: 8px 26px;
+      min-height: 152px;
+      background: rgba(0,0,0,.5);
+    }}
+    .use-item {{
+      position: relative;
+      width: 52px;
+      height: 40px;
+      border: 1px solid rgba(255,255,255,.5);
+      border-radius: 4px;
+      background: rgba(245,245,245,.95);
+      color: #151515;
+      text-align: center;
+      font-size: 14px;
+      line-height: 18px;
+      overflow: hidden;
+    }}
+    .use-item.disabled {{
+      opacity: .5;
+      background: rgba(210,210,210,.55);
+      color: #333;
+    }}
+    .use-item img {{
+      width: 52px;
+      height: 40px;
+      object-fit: contain;
+    }}
+    .slot-tag {{
+      position: absolute;
+      left: -6px;
+      top: -6px;
+      width: 18px;
+      height: 14px;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 14px;
+      text-align: center;
+      z-index: 2;
+    }}
+    .slot-main {{
+      background: #d64141;
+    }}
+    .slot-sub {{
+      background: #4472c4;
+    }}
+    """
+    return HtmlRenderDocument(_page(title, body, css, width, height), width, height)
+
+
+def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
+    width = 840
+    height = 380
+    background = _asset_url("image", "icon", "ship", "draw_bg.png")
+    results = (data.results + [DrawResultItem("N", "其他N") for _ in range(10)])[:10]
+    items = "".join(_draw_item(index, item) for index, item in enumerate(results))
+    body = f"""
+    <main class="draw-card">
+      <div class="draw-bg"></div>
+      <section class="draw-grid">{items}</section>
+    </main>
+    """
+    css = f"""
+    .draw-card {{
+      position: relative;
+      width: {width}px;
+      height: {height}px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 85% 55%, rgba(255,255,255,.75), transparent 3%),
+        linear-gradient(135deg, #1b314a, #3e6178 55%, #20314f);
+    }}
+    .draw-bg {{
+      position: absolute;
+      inset: 0;
+      background-image: {_css_url(background)};
+      background-size: cover;
+      background-position: center;
+    }}
+    .draw-bg::after {{
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,.25), transparent 50%, rgba(0,0,0,.2)),
+        repeating-linear-gradient(125deg, rgba(32,201,255,.45) 0 2px, transparent 2px 70px);
+      opacity: .8;
+    }}
+    .draw-grid {{
+      position: absolute;
+      left: 50px;
+      top: 50px;
+      display: grid;
+      grid-template-columns: repeat(5, 90px);
+      grid-auto-rows: 130px;
+      column-gap: 40px;
+      row-gap: 20px;
+    }}
+    .draw-item {{
+      width: 90px;
+      height: 130px;
+    }}
+    .draw-icon {{
+      width: 96px;
+      height: 96px;
+      margin: -3px 0 0 -3px;
+      padding: 3px;
+      background: var(--rarity);
+    }}
+    .draw-icon img, .draw-icon .empty-image {{
+      width: 90px;
+      height: 90px;
+      object-fit: cover;
+      font-size: 46px;
+      font-weight: 700;
+      background: rgba(20,20,20,.8);
+      color: white;
+    }}
+    .draw-name {{
+      position: relative;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-block;
+      max-width: 150px;
+      margin-top: 5px;
+      padding: 0 2px;
+      background: rgba(0,0,0,.5);
+      color: var(--rarity);
+      font-size: 20px;
+      line-height: 26px;
+      text-align: center;
+      white-space: nowrap;
+    }}
+    """
+    return HtmlRenderDocument(_page("模拟建造结果", body, css, width, height), width, height)
+
+
+def _stage_document(data: StageData) -> HtmlRenderDocument:
+    width = 1280
+    drops = sum(max(1, len(line.drop_item_list) // 6 + 1) * 52 for line in data.drop_table.drop_line_list)
+    height = max(560, 360 + drops)
+    map_image = _image_url(data.pic)
+    boss_text = data.boss.replace("|||", "\n")
+    drop_rows = "".join(_drop_line(line.label, line.drop_item_list) for line in data.drop_table.drop_line_list)
+    body = f"""
+    <main class="stage-card">
+      <section class="stage-table">
+        <div class="stage-title">{_e(data.name or '关卡信息')}</div>
+        {_stage_label_value('旗舰刷新', data.times_min)}
+        {_stage_label_value('敌舰等级', data.level)}
+        {_stage_label_value('敌舰经验', data.exp)}
+        {_stage_label_value('BOSS', boss_text)}
+        {_stage_label_value('BOSS等级', data.boss_level)}
+        {_stage_label_value('BOSS经验', data.boss_exp)}
+        {_stage_label_value('油耗上限', data.cost_limit)}
+        <div class="stage-note">*彩蛋掉落暂时不显示</div>
+      </section>
+      <aside class="stage-map">{_image_or_empty(map_image, '关卡地图')}</aside>
+      <section class="drops">
+        {drop_rows or '<div class="drop-empty">暂无掉落数据</div>'}
+      </section>
+    </main>
+    """
+    css = f"""
+    .stage-card {{
+      position: relative;
+      width: {width}px;
+      min-height: {height}px;
+      padding: 20px 20px 20px;
+      background:
+        {_css_url(_asset_url('image', 'icon', 'others', 'stage_bg.png'))},
+        linear-gradient(135deg, #343434, #222);
+      background-size: cover;
+      overflow: hidden;
+    }}
+    .stage-table {{
+      width: 690px;
+      color: white;
+      font-size: 24px;
+      line-height: 32px;
+    }}
+    .stage-title {{
+      height: 51px;
+      border-top: 1px solid white;
+      border-bottom: 1px solid white;
+      text-align: center;
+      font-size: 40px;
+      line-height: 50px;
+      background: rgba(100,100,100,.2);
+    }}
+    .stage-row {{
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      border-bottom: 1px solid white;
+      background: rgba(100,100,100,.2);
+    }}
+    .stage-label {{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      border-right: 1px solid white;
+    }}
+    .stage-value {{
+      min-height: 42px;
+      padding: 5px 2px;
+      white-space: pre-wrap;
+    }}
+    .stage-note {{
+      margin-top: 2px;
+      font-size: 16px;
+      line-height: 20px;
+    }}
+    .stage-map {{
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      width: 530px;
+      min-height: 260px;
+    }}
+    .stage-map img, .stage-map .empty-image {{
+      width: 530px;
+      max-height: 360px;
+      object-fit: contain;
+    }}
+    .drops {{
+      margin-top: 20px;
+      width: 1240px;
+      border-top: 1px solid white;
+      color: white;
+      font-size: 20px;
+    }}
+    .drop-line {{
+      display: grid;
+      grid-template-columns: 100px 1fr;
+      border-bottom: 1px solid white;
+      background: rgba(100,100,100,.2);
+    }}
+    .drop-label {{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid white;
+      padding: 5px;
+      min-height: 50px;
+    }}
+    .drop-items {{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px 2px;
+      padding: 5px;
+      min-height: 50px;
+    }}
+    .drop-item {{
+      display: inline-flex;
+      align-items: center;
+      height: 40px;
+      margin-right: 4px;
+      white-space: nowrap;
+    }}
+    .drop-item img, .drop-icon-empty {{
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      margin-right: 2px;
+    }}
+    .drop-icon-empty {{
+      display: inline-block;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.35);
+    }}
+    .drop-empty {{
+      padding: 15px;
+      background: rgba(100,100,100,.2);
+      border-bottom: 1px solid white;
+    }}
+    """
+    return HtmlRenderDocument(_page(data.name or "关卡信息", body, css, width, height), width, height)
+
+
+def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
+    width = 6 * 350 + 7 * 10
+    max_rows = max((len(items) for items in data.equip_lists), default=0)
+    height = max(120, 50 * max_rows + 60 + len(data.special_equip_list) * 120)
+    columns = "".join(_ship_equip_column(items) for items in data.equip_lists if items)
+    specials = "".join(_ship_special_equip(item) for item in data.special_equip_list)
+    body = f"""
+    <main class="ship-equip-card">
+      <div class="ship-equip-title">萌新可以不看文字，直接按表中顺序，以此寻找有的装备，就可以随便用。另外，除设备外灰色背景代表下半段装备比上半部分低一档，每半段装备差距不大</div>
+      <section class="equip-columns">{columns}</section>
+      <section class="specials">{specials}</section>
+    </main>
+    """
+    css = f"""
+    .ship-equip-card {{
+      width: {width}px;
+      min-height: {height}px;
+      padding: 10px;
+      background: white;
+      color: black;
+      overflow: hidden;
+    }}
+    .ship-equip-title {{
+      height: 30px;
+      font-size: 20px;
+      line-height: 25px;
+      color: black;
+    }}
+    .equip-columns {{
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }}
+    .equip-column {{
+      width: 350px;
+    }}
+    .equip-label {{
+      position: relative;
+      width: 350px;
+      height: 50px;
+      overflow: hidden;
+      font-size: 20px;
+      line-height: 30px;
+      color: var(--font);
+      background: var(--bg);
+    }}
+    .equip-label.header {{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 0;
+      text-align: center;
+    }}
+    .equip-label:not(.header) {{
+      padding-top: 10px;
+    }}
+    .equip-label span {{
+      display: inline-block;
+      max-width: 230px;
+      padding-left: 0;
+    }}
+    .equip-label img {{
+      position: relative;
+      float: right;
+      width: 40px;
+      height: 40px;
+      margin: 5px 3px 0 0;
+      object-fit: contain;
+    }}
+    .special-row {{
+      margin-top: 10px;
+      border-top: 2px solid #333;
+      color: black;
+      font-size: 20px;
+      line-height: 28px;
+      padding-top: 2px;
+    }}
+    .special-head, .special-reason {{
+      display: grid;
+      grid-template-columns: 90px 1fr 260px;
+      gap: 0;
+      align-items: start;
+    }}
+    .special-icons {{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      min-height: 42px;
+    }}
+    .special-icon {{
+      display: inline-flex;
+      align-items: center;
+      margin-right: 3px;
+      white-space: nowrap;
+    }}
+    .special-icon img, .special-icon .empty-image {{
+      width: 40px;
+      height: 40px;
+      margin-right: 3px;
+      object-fit: contain;
+    }}
+    .reason-text {{
+      grid-column: 2 / 4;
+    }}
+    """
+    return HtmlRenderDocument(_page("配装推荐", body, css, width, height), width, height)
+
+
+def _plain_document(text: str) -> HtmlRenderDocument:
+    width = 760
+    height = 240
+    body = f"<main class='plain-card'>{_e(text)}</main>"
+    css = """
+    .plain-card {
+      width: 760px;
+      min-height: 240px;
+      padding: 28px;
+      background: #f5f8fc;
+      color: #1c232b;
+      font-size: 24px;
+      white-space: pre-wrap;
+    }
+    """
+    return HtmlRenderDocument(_page("碧蓝航线 Wiki", body, css, width, height), width, height)
+
+
+def _ship_rarity_no(data: ShipAttrData) -> int:
+    rarity = MAP_SHIP_RARITY.get(data.level, 1)
+    camp = data.camp or "余烬"
+    if camp in {"余烬", "META-???"}:
+        rarity += 10
+    if data.can_upgrade:
+        rarity += 1
+    return rarity
+
+
+def _best_ship_art(data: ShipAttrData) -> str:
+    name = data.name.split("（")[0] if data.name else ""
+    local = configs.common.ship_path / f"{name}.png"
+    if name and local.exists():
+        return _file_url(local)
+    return _image_url(data.pic)
+
+
+def _ship_attrs(data: ShipAttrData) -> list[tuple[str, str]]:
+    values = [
+        ("耐久", data.naijiu),
+        ("装甲", data.zhuangjia + "装甲" if data.zhuangjia else ""),
+        ("装填", data.zhuangtian),
+        ("炮击", data.paoji),
+        ("雷击", data.leiji),
+        ("机动", data.jidong),
+        ("防空", data.fangkong),
+        ("航空", data.hangkong),
+        ("命中", data.mingzhong),
+        ("反潜", data.fanqian),
+        ("氧气", data.yangqi),
+        ("弹药量", data.danyao),
+        ("航速", data.hangsu),
+        ("幸运", data.xingyun),
+        ("消耗", data.xiaohao),
+    ]
+    return [(label, value.split("→")[-1]) for label, value in values if value]
+
+
+def _ship_attr_cell(index: int, label: str, value: str) -> str:
+    icon = _asset_url("image", "icon", "ship", f"attr_{index}.png")
+    return f"""
+    <div class="ship-attr">
+      <div class="ship-attr-icon">{_image_or_empty(icon, '')}</div>
+      <div class="ship-attr-body">
+        <span class="ship-attr-label nowrap">{_e(label)}</span>
+        <span class="ship-attr-value nowrap">{_e(value)}</span>
+      </div>
+    </div>
+    """
+
+
+def _ship_skill(skill) -> str:
+    icon = _image_url(skill.pic)
+    return f"""
+    <div class="skill">
+      <div class="skill-icon">{_image_or_empty(icon, skill.name)}</div>
+      <div class="skill-detail">
+        <span class="skill-name">{_e(skill.name)}</span>
+        {_e(' ' + skill.detail)}
+      </div>
+    </div>
+    """
+
+
+def _ship_from_rows(data: ShipAttrData) -> str:
+    rows: list[str] = []
+    if data.normal_from:
+        parts = [part for part in data.normal_from.split("、") if part]
+        rows.append(",".join(parts[:4]) + ("等" if len(parts) > 4 else ""))
+    if data.active_from and not data.file_from:
+        rows.append(data.active_from.split(" ")[-1])
+    if data.file_from:
+        rows.append(data.file_from.split(" ")[-1])
+    if data.other_from:
+        for part in data.other_from.replace(" ", "、").split("、"):
+            if any(key in part for key in ("兑换", "科研", "奖励", "META", "彩蛋", "开发船坞")):
+                rows.append(part)
+    if not rows:
+        rows.append("无")
+    return "<br>".join(_e(row) for row in rows)
+
+
+def _ship_equip_efficiency_table(data: ShipAttrData) -> str:
+    if not configs.wiki.ship_equip_efficiency_on or not data.equip_detail:
+        return ""
+    rows = []
+    for item in data.equip_detail[:4]:
+        rows.append(
+            "<tr>"
+            f"<td style='width:70px'>{_e(item.index)}</td>"
+            f"<td style='width:200px'>{_e(item.name)}</td>"
+            f"<td style='width:100px'>{_e(item.efficiency)}</td>"
+            f"<td style='width:100px'>{_e(item.count)}</td>"
+            f"<td style='width:100px'>{_e(item.prefill_count)}</td>"
+            "</tr>"
+        )
+    return "<table class='equip-efficiency'>" + "".join(rows) + "</table>"
+
+
+def _equip_attr_rows(attr: str) -> list[tuple[str, str, int, bool]]:
+    rows: list[tuple[str, str, int, bool]] = []
+    for raw in attr.splitlines():
+        if raw == "适用舰种":
+            continue
+        if not raw:
+            continue
+        depth = len(raw) - len(raw.lstrip("\t")) + 1
+        text = raw.lstrip("\t")
+        label, _, value = text.partition(":")
+        rows.append((label, value or " ", min(depth, 3), text.startswith("描述")))
+    return rows
+
+
+def _equip_attr_row(label: str, value: str, depth: int, is_desc: bool) -> str:
+    if is_desc:
+        return f"<div class='equip-row equip-desc depth-{depth}'>{_e(value)}</div>"
+    return f"""
+    <div class="equip-row depth-{depth}">
+      <span class="equip-label">{_e(label)}</span>
+      <span class="equip-value">{_e(value)}</span>
+    </div>
+    """
+
+
+def _equip_use_item(index: int, name: str, slot: int | None) -> str:
+    icon = _asset_url("image", "icon", "equip", f"use_{index}.png")
+    disabled = slot is None
+    tag = ""
+    if slot == 1:
+        tag = "<span class='slot-tag slot-main'>主</span>"
+    elif slot == 2:
+        tag = "<span class='slot-tag slot-sub'>副</span>"
+    text = name if len(name) <= 2 else "<br>".join([name[:2], name[2:4]])
+    content = _image_or_empty(icon, text)
+    return f"<div class='use-item {'disabled' if disabled else ''}'>{tag}{content}</div>"
+
+
+def _draw_item(index: int, item: DrawResultItem) -> str:
+    color = DRAW_RARITY_COLORS.get(item.rarity, "#dbdcdf")
+    pic = _draw_pic(item)
+    return f"""
+    <div class="draw-item" style="--rarity:{color}">
+      <div class="draw-icon">{_image_or_empty(pic, '?')}</div>
+      <div class="draw-name">{_e(item.name)}</div>
+    </div>
+    """
+
+
+def _draw_pic(item: DrawResultItem) -> str:
+    if item.pic:
+        return _image_url(item.pic)
+    local = configs.common.head_path / f"{item.name}.png"
+    if local.exists():
+        return _file_url(local)
+    fallback = configs.common.head_path / f"其他{item.rarity}.png"
+    if fallback.exists():
+        return _file_url(fallback)
+    return ""
+
+
+def _stage_label_value(label: str, value: str) -> str:
+    return f"""
+    <div class="stage-row">
+      <div class="stage-label">{_e(label)}</div>
+      <div class="stage-value">{_e(value or ' ')}</div>
+    </div>
+    """
+
+
+def _drop_line(label: str, items) -> str:
+    rendered = "".join(_drop_item(item) for item in items if item.name)
+    return f"""
+    <div class="drop-line">
+      <div class="drop-label">{_e(label or ' ')}</div>
+      <div class="drop-items">{rendered}</div>
+    </div>
+    """
+
+
+def _drop_item(item) -> str:
+    image = _image_url(item.pic)
+    icon = f"<img src='{image}' alt=''>" if image else "<span class='drop-icon-empty'></span>"
+    color = item.color if str(item.color).startswith("#") else "#ffffff"
+    return f"<span class='drop-item'>{icon}<span style='color:{color}'>{_e(item.name)}</span></span>"
+
+
+def _ship_equip_column(items: list[EquipLabelData]) -> str:
+    labels = []
+    for index, item in enumerate(items):
+        labels.append(_ship_equip_label(item, header=index == 0))
+    return "<div class='equip-column'>" + "".join(labels) + "</div>"
+
+
+def _ship_equip_label(item: EquipLabelData, *, header: bool) -> str:
+    pics = "".join(f"<img src='{_image_url(pic)}' alt=''>" for pic in item.pics if _image_url(pic))
+    return (
+        f"<div class='equip-label {'header' if header else ''}' "
+        f"style='--bg:{_e(item.bg_color)};--font:{_e(item.font_color)}'>"
+        f"<span>{_e(item.text)}</span>{pics}</div>"
+    )
+
+
+def _ship_special_equip(item) -> str:
+    icons = "".join(
+        "<span class='special-icon'>"
+        f"{_image_or_empty(_image_url(icon.url), icon.name)}"
+        f"<span>{_e(icon.name)}</span>"
+        "</span>"
+        for icon in item.list
+    )
+    return f"""
+    <div class="special-row">
+      <div class="special-head">
+        <div>特殊配装</div>
+        <div class="special-icons">{icons}</div>
+        <div>推荐人：{_e(item.recommender)}</div>
+      </div>
+      <div class="special-reason">
+        <div>推荐理由</div>
+        <div class="reason-text">{_e(item.msg)}</div>
+      </div>
+    </div>
+    """
+
+
+def _asset_url(*parts: str) -> str:
+    path = configs.common.root.joinpath(*parts)
+    return _file_url(path) if path.exists() else ""
+
+
+def _image_url(value: str | Path | None) -> str:
+    if not value:
+        return ""
+    text = str(value)
+    if text.startswith(("http://", "https://", "data:", "file://")):
+        return text
+    path = Path(text)
+    if path.exists():
+        return _file_url(path)
+    if not path.is_absolute():
+        local = configs.common.root / path
+        if local.exists():
+            return _file_url(local)
+    if text.startswith("//"):
+        return "https:" + text
+    if text.startswith("/"):
+        return "https://wiki.biligame.com" + quote(text)
+    return text
+
+
+def _file_url(path: Path) -> str:
+    if not path.exists():
+        return ""
+    return path.resolve().as_uri()
+
+
+def _css_url(url: str) -> str:
+    return f"url('{url}')" if url else "none"
+
+
+def _image_or_empty(url: str, label: str) -> str:
+    if url:
+        return f"<img src='{url}' alt='{_e(label)}'>"
+    return f"<div class='empty-image'>{_e(label)}</div>"
+
+
+def _e(value: object) -> str:
+    return escape(str(value), quote=True)

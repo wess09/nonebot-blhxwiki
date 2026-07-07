@@ -6,8 +6,7 @@ from dataclasses import dataclass, field
 
 from .config import configs
 from .draw_data import SHIP_CONTAIN_MAP
-from .models import BufferImagesData, Data, TextData
-from .render import _card
+from .models import BufferImagesData, Data, DrawResultData, DrawResultItem, TextData
 
 
 @dataclass
@@ -145,8 +144,9 @@ def draw_active(pool: ActivePool) -> Data:
 
 
 def _draw_result_data(results: list[tuple[str, str]], feiqiu: bool) -> Data:
-    rows = [(rarity, name) for rarity, name in results]
-    image = _card("模拟建造结果", rows, width=760)
+    image = DrawResultData(
+        results=[DrawResultItem(rarity=rarity, name=name) for rarity, name in results]
+    )
     images = [image]
     feiqiu_path = configs.common.emoji_path / "feiqiu.jpg"
     if feiqiu and feiqiu_path.exists():
