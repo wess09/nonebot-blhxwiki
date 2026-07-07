@@ -12,7 +12,7 @@ from .question import Question, TRUE_MESSAGES, WRONG_MESSAGES
 from .services import (
     handle_alias_text,
     handle_reply_message,
-    handle_wikiconfig_parts,
+    handle_wikiconfig_parts_async,
     parse_wiki_command_text,
     phrase_command,
     poke_wiki_command,
@@ -65,7 +65,7 @@ async def handle_plain_parse(event: GroupMessageEvent) -> None:
 @wikiconfig.handle()
 async def handle_wikiconfig(event: GroupMessageEvent, args: Message = CommandArg()) -> None:
     await wikiconfig.finish(
-        handle_wikiconfig_parts(split_command(args.extract_plain_text()), event.group_id)
+        await handle_wikiconfig_parts_async(split_command(args.extract_plain_text()), event.group_id)
     )
 
 

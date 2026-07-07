@@ -1,0 +1,134 @@
+import pytest
+
+from nonebot_plugin_blhxwiki import constants, draw_data
+from nonebot_plugin_blhxwiki.update import (
+    EQUIP_LIST_URL,
+    NORMAL_POOL_URL,
+    SHIP_LIST_URL,
+    update_equip_name_list,
+    update_normal_pool,
+    update_ship_icon,
+    update_ship_name_list,
+    update_ship_tech_points,
+)
+
+
+@pytest.mark.asyncio
+async def test_update_name_lists_rebuilds_search_constants(monkeypatch):
+    old_ship = list(constants.SHIP_LIST)
+    old_equip = list(constants.EQUIP_LIST)
+    old_names = list(constants.NAME_LIST)
+
+    async def fetch_ship(url: str, use_cache: bool = True) -> str:
+        assert url == SHIP_LIST_URL
+        assert use_cache is False
+        return """
+        <div id="CardSelectTr">
+          <span class="jntj-4"><a title="测试 舰娘"></a></span>
+        </div>
+        """
+
+    async def fetch_equip(url: str, use_cache: bool = True) -> str:
+        assert url == EQUIP_LIST_URL
+        assert use_cache is False
+        return """
+        <div class="panel-body tab-content">
+          <a title="测试 装备"></a>
+        </div>
+        """
+
+    try:
+        assert await update_ship_name_list(fetch_ship) == 1
+        assert await update_equip_name_list(fetch_equip) == 1
+        assert constants.SHIP_LIST == ["测试_舰娘"]
+        assert constants.EQUIP_LIST == ["测试_装备"]
+        assert constants.NAME_LIST[:2] == ["测试_舰娘", "测试_装备"]
+    finally:
+        constants.SHIP_LIST[:] = old_ship
+        constants.EQUIP_LIST[:] = old_equip
+        constants.NAME_LIST[:] = old_names
+
+
+@pytest.mark.asyncio
+async def test_update_normal_pool_mutates_draw_map():
+    old_map = dict(draw_data.SHIP_CONTAIN_MAP)
+
+    async def fetch(url: str, use_cache: bool = True) -> str:
+        assert url == NORMAL_POOL_URL
+        return """
+        <div class="Root">
+          <td class="BuildingList"><span class="nowrap" title="彩船"></span></td>
+          <td class="BuildingList"><span class="nowrap" title="金船"></span></td>
+          <td class="BuildingList"><span class="nowrap" title="紫船"></span></td>
+          <td class="BuildingList"><span class="nowrap" title="蓝船"></span></td>
+          <td class="BuildingList"><span class="nowrap" title="白船"></span></td>
+        </div>
+        """
+
+    try:
+        assert await update_normal_pool(fetch) == 5
+        assert draw_data.SHIP_CONTAIN_MAP[("LIGHT", "SSR")] == ["金船"]
+        assert draw_data.SHIP_CONTAIN_MAP[("LIGHT", "UR")] == ["彩船"]
+    finally:
+        draw_data.SHIP_CONTAIN_MAP.clear()
+        draw_data.SHIP_CONTAIN_MAP.update(old_map)
+
+
+@pytest.mark.asyncio
+async def test_update_ship_icon_downloads_missing_heads(isolated_configs):
+    async def fetch_text(url: str, use_cache: bool = True) -> str:
+        assert url == SHIP_LIST_URL
+        return """
+        <div id="CardSelectTr">
+          <img alt="拉菲头像.jpg" src="//patchwiki.biligame.com/images/blhx/thumb/a/ab/head.png/60px-head.png" />
+          <img alt="舰娘头像背景.jpg" src="//example.invalid/skip.png" />
+        </div>
+        """
+
+    async def fetch_bytes(url: str, use_cache: bool = True) -> bytes:
+        assert url == "https://patchwiki.biligame.com/images/blhx/a/ab/head.png"
+        return b"head"
+
+    assert await update_ship_icon(fetch_text, fetch_bytes) == 1
+    assert (isolated_configs.common.head_path / "拉菲.png").read_bytes() == b"head"
+
+
+@pytest.mark.asyncio
+async def test_update_ship_tech_points_rebuilds_runtime_table():
+    old_ship_classes = list(constants.ship_class_list)
+    old_tech_classes = list(constants.tech_class_list)
+    old_map = dict(constants.ship_tech_points_map)
+    empty_tables = "<table></table>" * 13
+
+    async def fetch(url: str, use_cache: bool = True) -> str:
+        return f"""
+        {empty_tables}
+        <table>
+          <tr><td><li>全部</li><li>先锋</li><li>驱逐</li></td></tr>
+          <tr></tr><tr></tr><tr></tr><tr></tr><tr></tr><tr></tr><tr></tr>
+          <tr><td><li>炮击</li><li>雷击</li></td></tr>
+        </table>
+        <table id="CardSelectTr"><tbody>
+          <tr></tr><tr></tr>
+          <tr data-param1="驱逐,白鹰" data-param2="稀有" data-param9="炮击" data-param10="雷击">
+            <td></td>
+            <td><a><span>拉菲</span></a></td>
+            <td>白鹰</td>
+            <td></td><td></td><td></td><td></td><td></td>
+            <td>+1</td>
+            <td>+2</td>
+          </tr>
+        </tbody></table>
+        """
+
+    try:
+        assert await update_ship_tech_points(fetch) == 2
+        assert constants.ship_class_list == ["全部", "先锋", "驱逐"]
+        assert constants.tech_class_list == ["炮击", "雷击"]
+        assert constants.ship_tech_points_map["驱逐"]["炮击"][0] == ["拉菲", "白鹰", "稀有", "+1", "+2"]
+        assert constants.ship_tech_points_map["驱逐"]["雷击"][0] == ["拉菲", "白鹰", "稀有", "+1", "+2"]
+    finally:
+        constants.ship_class_list[:] = old_ship_classes
+        constants.tech_class_list[:] = old_tech_classes
+        constants.ship_tech_points_map.clear()
+        constants.ship_tech_points_map.update(old_map)

@@ -18,6 +18,7 @@ from nonebot_plugin_blhxwiki.services import (
     handle_alias_text,
     handle_reply_message,
     handle_reply_text,
+    handle_wikiconfig_parts_async,
     handle_wikiconfig_parts,
     parse_wiki_command_text,
     poke_wiki_command,
@@ -120,6 +121,21 @@ def test_wikiconfig_service_toggles_and_clear(isolated_configs):
     assert handle_wikiconfig_parts(["clear"], group_id) == "缓存清除成功喵"
     assert not any(isolated_configs.common.ship_output_path.iterdir())
     assert handle_wikiconfig_parts(["未知"], group_id) == "未知配置子命令喵"
+
+
+@pytest.mark.asyncio
+async def test_wikiconfig_async_update_commands(monkeypatch, isolated_configs):
+    async def fake_update_all():
+        return "更新完毕喵"
+
+    async def fake_update_ship_icon():
+        return 2
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.services.update_all", fake_update_all)
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.services.update_ship_icon", fake_update_ship_icon)
+
+    assert await handle_wikiconfig_parts_async(["update"], 42) == "更新完毕喵"
+    assert await handle_wikiconfig_parts_async(["updateShipIcon"], 42) == "舰娘头像更新完毕喵\n新增头像：2"
 
 
 def test_reply_service_lifecycle(isolated_configs):

@@ -923,6 +923,7 @@ def _help_document() -> HtmlRenderDocument:
                 ("猜老婆 / 猜舰娘", "头像猜船"),
                 ("/wikiconfig 舰船装备详情 true", "开关装备效率"),
                 ("/wikiconfig clear", "清理运行缓存"),
+                ("/wikiconfig update", "刷新基础数据"),
             ],
         ),
     ]
@@ -1251,21 +1252,21 @@ def _help_document() -> HtmlRenderDocument:
       position: relative;
       display: flex;
       align-items: center;
-      height: 54px;
-      padding: 8px 14px 8px 66px;
+      height: 50px;
+      padding: 7px 14px 7px 66px;
       background:
         linear-gradient(90deg, rgba(0,0,0,.48), rgba(20,72,98,.28), transparent),
         rgba(0,0,0,{ALPHA_127});
       color: #ffffff;
-      font-size: 24px;
-      line-height: 32px;
+      font-size: 23px;
+      line-height: 30px;
       font-weight: 700;
       text-shadow: 0 2px 2px rgba(0,0,0,.6);
     }}
     .section-mark {{
       position: absolute;
       left: 16px;
-      top: 11px;
+      top: 9px;
       width: 34px;
       height: 32px;
       display: flex;
@@ -1286,12 +1287,12 @@ def _help_document() -> HtmlRenderDocument:
       z-index: 1;
       display: flex;
       align-items: center;
-      min-height: 34px;
+      min-height: 30px;
       padding: 0 12px 0 16px;
       border-top: 1px solid rgba(255,255,255,.18);
       background: rgba(8,18,31,.42);
-      font-size: 18px;
-      line-height: 28px;
+      font-size: 17px;
+      line-height: 25px;
     }}
     .help-row:nth-child(odd) {{
       background: rgba(34,78,101,.24);
@@ -1314,15 +1315,15 @@ def _help_document() -> HtmlRenderDocument:
     .help-desc {{
       flex: 0 0 108px;
       min-width: 108px;
-      height: 24px;
+      height: 22px;
       padding: 0 8px;
       border: 1px solid rgba(246,212,111,.5);
       background: rgba(246,212,111,.12);
       color: #f8dc77;
       text-align: right;
       white-space: nowrap;
-      font-size: 16px;
-      line-height: 22px;
+      font-size: 15px;
+      line-height: 20px;
       font-weight: 700;
       font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
     }}

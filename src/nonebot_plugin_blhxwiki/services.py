@@ -13,6 +13,7 @@ from .constants import MESSAGE_ERROR, NAME_LIST, SEARCH_URL
 from .http import clear_remote_cache, get_bytes, get_text
 from .models import Data, SearchData
 from .parser import FetchText, parse_wiki_page
+from .update import update_all, update_ship_icon
 
 
 class AliasResult(NamedTuple):
@@ -123,6 +124,24 @@ def phrase_command(msg: str) -> list[str] | None:
 
 
 def handle_wikiconfig_parts(parts: list[str], group_id: int) -> str:
+    if parts and parts[0] in {"update", "更新", "updateShipIcon", "更新头像"}:
+        return "该配置子命令需要异步执行喵"
+    return handle_wikiconfig_parts_sync(parts, group_id)
+
+
+async def handle_wikiconfig_parts_async(parts: list[str], group_id: int) -> str:
+    if not parts:
+        return "请输入配置子命令喵"
+    sub = parts[0]
+    if sub in {"update", "更新"}:
+        return await update_all()
+    if sub in {"updateShipIcon", "更新头像"}:
+        count = await update_ship_icon()
+        return f"舰娘头像更新完毕喵\n新增头像：{count}"
+    return handle_wikiconfig_parts_sync(parts, group_id)
+
+
+def handle_wikiconfig_parts_sync(parts: list[str], group_id: int) -> str:
     if not parts:
         return "请输入配置子命令喵"
     sub = parts[0]
