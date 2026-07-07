@@ -33,3 +33,5 @@ uv run --python 3.10 --with pytest --with pytest-asyncio --with pyyaml --with be
 ## 边界
 
 这些测试验证插件业务逻辑和消息构建，不验证真实 QQ 客户端展示效果、真实网络页面实时结构变化、真实 OneBot 实现对图片/语音上传的差异。
+
+必要时可额外对真实 Biligame Wiki 页面做人工烟测，覆盖舰船、装备、特殊兵装、关卡、建造时间与榜单查询；这类检查依赖网络和实时页面结构，不纳入离线测试矩阵。
