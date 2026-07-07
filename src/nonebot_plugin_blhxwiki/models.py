@@ -78,6 +78,11 @@ class TextData(Data):
 
 
 @dataclass
+class HelpData(Data):
+    pass
+
+
+@dataclass
 class ImageRef:
     source: str | Path
 

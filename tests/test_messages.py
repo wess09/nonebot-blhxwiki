@@ -14,6 +14,7 @@ from nonebot_plugin_blhxwiki.models import (
     DrawResultItem,
     EquipAttrData,
     EquipData,
+    HelpData,
     ImagesData,
     SearchData,
     ShipAttrData,
@@ -57,6 +58,7 @@ def test_render_documents_keep_legacy_dimensions_and_surfaces():
         (StageData(name="1-1", level="1"), 1280, "stage-card"),
         (DrawResultData(results=[DrawResultItem("SSR", "拉菲")]), 840, "draw-card"),
         (ShipEquipData(), 2170, "ship-equip-card"),
+        (HelpData(), 1280, "help-card"),
     ]
     for data, width, marker in samples:
         document = build_render_document(data)
@@ -265,6 +267,7 @@ async def test_renderable_data_types_to_image_messages():
         SpecialEquipData(name="专武", owner="拉菲", attr="属性:好", use="驱逐"),
         ShipEquipData(),
         StageData(name="1-1", level="1"),
+        HelpData(),
     ]
     with pytest.MonkeyPatch.context() as monkeypatch:
         monkeypatch.setattr(

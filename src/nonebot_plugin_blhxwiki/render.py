@@ -15,6 +15,7 @@ from .models import (
     DrawResultItem,
     EquipAttrData,
     EquipLabelData,
+    HelpData,
     ShipAttrData,
     ShipEquipData,
     SpecialEquipData,
@@ -92,6 +93,8 @@ def build_render_document(data: Data) -> HtmlRenderDocument:
         return _stage_document(data)
     if isinstance(data, DrawResultData):
         return _draw_result_document(data)
+    if isinstance(data, HelpData):
+        return _help_document()
     return _plain_document(data.plain_text())
 
 
@@ -810,6 +813,220 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
     }}
     """
     return HtmlRenderDocument(_page("模拟建造结果", body, css, width, height), width, height)
+
+
+def _help_document() -> HtmlRenderDocument:
+    width = 1280
+    height = 720
+    background = _asset_url("image", "icon", "rarity", "bg_4.png")
+    camp = _asset_url("image", "icon", "camp", "白鹰.png")
+    ship_icon = _asset_url("image", "icon", "ship", "驱逐.png")
+    title_frame = _asset_url("image", "icon", "ship", "title.png")
+    sections = [
+        (
+            "基础查询",
+            [
+                ("wiki 拉菲", "舰船属性卡"),
+                ("wiki 533mm鱼雷", "装备属性卡"),
+                ("wiki 1-1", "关卡掉落"),
+                ("wiki 装备一图榜", "榜单图片"),
+            ],
+        ),
+        (
+            "舰船扩展",
+            [
+                ("wiki 拉菲 皮肤", "皮肤列表"),
+                ("wiki 拉菲 大图", "本地原图"),
+                ("wiki 拉菲 配装", "推荐配装"),
+                ("wiki 拉菲 出处", "获得途径"),
+                ("wiki 拉菲 评价", "玩家评价"),
+                ("wiki 拉菲 科技点", "阵营科技"),
+                ("wiki 拉菲 技能", "语音记录"),
+            ],
+        ),
+        (
+            "装备与建造",
+            [
+                ("wiki 五联装533mm鱼雷 出处", "装备来源"),
+                ("wiki 大建", "模拟十连"),
+                ("wiki 大建 轻池", "指定池建造"),
+                ("wiki 建造时间 0:27:00", "按时间查船"),
+            ],
+        ),
+        (
+            "群功能",
+            [
+                ("添加别名 小拉菲 拉菲", "自定义别名"),
+                ("猜老婆 / 猜舰娘", "头像猜船"),
+                ("/wikiconfig 舰船装备详情 true", "开关装备效率"),
+                ("/wikiconfig clear", "清理运行缓存"),
+            ],
+        ),
+    ]
+    cards = "".join(_help_section(title, rows) for title, rows in sections)
+    body = f"""
+    <main class="help-card">
+      <div class="help-bg"></div>
+      <div class="camp-mark">{_image_or_empty(camp, '白鹰')}</div>
+      <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
+      <div class="type-icon">{_image_or_empty(ship_icon, 'wiki')}</div>
+      <div class="help-title">碧蓝航线 Wiki</div>
+      <div class="help-subtitle">NoneBot2 指令速查</div>
+      <section class="command-grid">{cards}</section>
+      <div class="help-footer">装备名中的空格可以用 _ 代替 · 发送 wiki / 帮助 / 指令 可再次打开此页</div>
+    </main>
+    """
+    css = f"""
+    .help-card {{
+      position: relative;
+      width: {width}px;
+      height: {height}px;
+      overflow: hidden;
+      background:
+        linear-gradient(120deg, rgba(245,210,58,.9), rgba(83,113,64,.85)),
+        #5f703a;
+      color: #fff;
+    }}
+    .help-bg {{
+      position: absolute;
+      inset: 0;
+      background-image: {_css_url(background)};
+      background-size: cover;
+      background-position: center;
+    }}
+    .camp-mark {{
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 170px;
+      height: 170px;
+      opacity: .9;
+    }}
+    .camp-mark img {{
+      width: 170px;
+      height: 170px;
+      object-fit: contain;
+    }}
+    .title-frame {{
+      position: absolute;
+      left: 150px;
+      top: 16px;
+      width: 301px;
+      height: 94px;
+    }}
+    .title-frame img {{
+      width: 301px;
+      height: 94px;
+      object-fit: contain;
+    }}
+    .type-icon {{
+      position: absolute;
+      left: 164px;
+      top: 41px;
+      width: 60px;
+      height: 60px;
+    }}
+    .type-icon img, .type-icon .empty-image {{
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      font-size: 14px;
+    }}
+    .help-title {{
+      position: absolute;
+      left: 235px;
+      top: 48px;
+      width: 210px;
+      text-align: center;
+      font-size: 20px;
+      line-height: 28px;
+      text-shadow: 0 2px 2px rgba(0,0,0,.65);
+    }}
+    .help-subtitle {{
+      position: absolute;
+      left: 235px;
+      top: 78px;
+      width: 210px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 18px;
+      color: rgba(255,255,255,.9);
+      text-shadow: 0 1px 2px rgba(0,0,0,.7);
+    }}
+    .command-grid {{
+      position: absolute;
+      left: 60px;
+      top: 140px;
+      width: 1160px;
+      display: grid;
+      grid-template-columns: repeat(2, 570px);
+      gap: 14px 20px;
+    }}
+    .help-section {{
+      background: rgba(100,100,100,{ALPHA_50});
+      border: 1px solid rgba(255,255,255,.95);
+    }}
+    .help-section-title {{
+      height: 36px;
+      padding: 3px 14px;
+      background: rgba(0,0,0,{ALPHA_127});
+      color: #ffff00;
+      font-size: 22px;
+      line-height: 30px;
+      font-weight: 700;
+    }}
+    .help-row {{
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: 34px;
+      border-top: 1px solid rgba(255,255,255,.75);
+      background: rgba(50,50,50,{ALPHA_127});
+      font-size: 19px;
+      line-height: 28px;
+    }}
+    .help-command {{
+      padding: 3px 12px;
+      color: #fff;
+      white-space: nowrap;
+    }}
+    .help-desc {{
+      padding: 3px 12px;
+      color: #ffff00;
+      text-align: right;
+      white-space: nowrap;
+    }}
+    .help-footer {{
+      position: absolute;
+      left: 60px;
+      bottom: 28px;
+      width: 1160px;
+      height: 38px;
+      padding: 4px 18px;
+      background: rgba(0,0,0,{ALPHA_127});
+      border: 1px solid rgba(255,255,255,.9);
+      color: #fff;
+      font-size: 20px;
+      line-height: 29px;
+      text-align: center;
+    }}
+    """
+    return HtmlRenderDocument(_page("碧蓝航线 Wiki 帮助", body, css, width, height), width, height)
+
+
+def _help_section(title: str, rows: list[tuple[str, str]]) -> str:
+    rendered_rows = "".join(
+        "<div class='help-row'>"
+        f"<div class='help-command'>{_e(command)}</div>"
+        f"<div class='help-desc'>{_e(desc)}</div>"
+        "</div>"
+        for command, desc in rows
+    )
+    return f"""
+    <section class="help-section">
+      <div class="help-section-title">{_e(title)}</div>
+      {rendered_rows}
+    </section>
+    """
 
 
 def _stage_document(data: StageData) -> HtmlRenderDocument:

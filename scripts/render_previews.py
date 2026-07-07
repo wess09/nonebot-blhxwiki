@@ -17,6 +17,7 @@ from nonebot_plugin_blhxwiki.models import (  # noqa: E402
     EquipEfficiencyData,
     EquipIcon,
     EquipLabelData,
+    HelpData,
     ShipAttrData,
     ShipEquipData,
     ShipSpecialEquipData,
@@ -215,6 +216,7 @@ async def main() -> None:
     await write_preview(out / "stage_1_1_htmlrender.png", stage)
     await write_preview(out / "draw_result_htmlrender.png", draw)
     await write_preview(out / "ship_equip_htmlrender.png", ship_equip)
+    await write_preview(out / "help_page_htmlrender.png", HelpData())
 
 
 if __name__ == "__main__":

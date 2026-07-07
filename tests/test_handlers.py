@@ -11,7 +11,7 @@ from nonebot_plugin_blhxwiki.checker import check
 from nonebot_plugin_blhxwiki.config import configs
 from nonebot_plugin_blhxwiki.draw import ACTIVE_SHIP_MAP, ActivePool, ShipRate, draw, draw_active, load_active_pools
 from nonebot_plugin_blhxwiki.handlers import phrase_command
-from nonebot_plugin_blhxwiki.models import BufferImagesData, ImagesData, SearchData, TextData
+from nonebot_plugin_blhxwiki.models import BufferImagesData, HelpData, ImagesData, SearchData, TextData
 from nonebot_plugin_blhxwiki.question import Question
 from nonebot_plugin_blhxwiki.services import (
     handle_alias_text,
@@ -35,7 +35,7 @@ def test_draw_list_returns_text():
 
 def test_checker_handles_help_and_draw():
     help_data = check(["wiki", "help"], group_id=1)
-    assert help_data is not None
+    assert isinstance(help_data, HelpData)
     draw_data = check(["wiki", "大建"], group_id=1)
     assert isinstance(draw_data, BufferImagesData)
 
@@ -62,7 +62,7 @@ def test_alias_service_success_conflict_and_noop(isolated_configs):
 async def test_run_wiki_query_uses_checker_alias_and_fetch(isolated_configs):
     isolated_configs.alias.add_user_alias("小拉菲", "拉菲", isolated_configs.common)
     help_result = await run_wiki_query(["wiki", "help"], group_id=1)
-    assert isinstance(help_result.data, ImagesData)
+    assert isinstance(help_result.data, HelpData)
     assert help_result.command_list == ["wiki", "help"]
 
     async def fetch(url: str) -> str:

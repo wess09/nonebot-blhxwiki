@@ -6,7 +6,7 @@ from PIL import Image
 
 from .config import configs
 from .draw import draw
-from .models import AutoReplyData, BufferImagesData, Data, ImagesData, TextData
+from .models import AutoReplyData, BufferImagesData, Data, HelpData, ImagesData, TextData
 
 
 def check(command_list: list[str], group_id: int | None = None) -> Data | None:
@@ -16,7 +16,7 @@ def check(command_list: list[str], group_id: int | None = None) -> Data | None:
     if command in configs.command.table:
         return TextData(text=configs.command.table_list)
     if command in {"help", "Help", "HELP", "帮助", "指令"}:
-        return ImagesData(images=[configs.common.emoji_path / "help.png"])
+        return HelpData()
     if command in {"锉刀", "锉宝", "挫刀", "小锉锉"}:
         return ImagesData(images=[configs.common.emoji_path / f"cuodao_{__import__('random').randint(1, 4)}.jpg"]).activate_at()
     if "大建" in command or (len(command_list) > 2 and "大建" in command_list[2]):
