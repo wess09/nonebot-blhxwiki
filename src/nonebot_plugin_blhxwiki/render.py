@@ -50,12 +50,16 @@ MAP_SHIP_RARITY = {
 }
 
 DRAW_RARITY_COLORS = {
-    "UR": "#ff2525",
+    "UR": "#ff0000",
     "SSR": "#ebd07f",
     "SR": "#8307ff",
     "R": "#1bb7eb",
     "N": "#dbdcdf",
 }
+
+ALPHA_50 = "0.1960784314"
+ALPHA_127 = "0.4980392157"
+ALPHA_200 = "0.7843137255"
 
 
 @dataclass(frozen=True)
@@ -338,8 +342,8 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       padding: 10px;
       padding-bottom: 0;
       overflow: hidden;
-      background: rgba(100,100,100,.2);
-      border: 1px solid rgba(255,255,255,.95);
+      background: rgba(100,100,100,{ALPHA_50});
+      border: 1px solid white;
     }}
     .attr-grid {{
       display: grid;
@@ -355,7 +359,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     .ship-attr-icon {{
       width: 30px;
       height: 30px;
-      background: rgba(0,0,0,.5);
+      background: rgba(0,0,0,{ALPHA_127});
     }}
     .ship-attr-icon img {{
       width: 30px;
@@ -368,7 +372,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       justify-content: space-between;
       min-width: 0;
       padding: 2px;
-      background: rgba(50,50,50,.5);
+      background: rgba(50,50,50,{ALPHA_127});
       font-size: 20px;
       line-height: 26px;
     }}
@@ -376,7 +380,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       color: #fff;
     }}
     .ship-attr-value {{
-      color: #fff200;
+      color: #ffff00;
       margin-left: 5px;
     }}
     .skills {{
@@ -390,7 +394,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       margin-left: -10px;
       margin-bottom: 0;
       padding: 3px;
-      background: rgba(50,50,50,.5);
+      background: rgba(50,50,50,{ALPHA_127});
       border: 1px solid white;
     }}
     .skill-icon {{
@@ -419,13 +423,13 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       position: absolute;
       left: 10px;
       top: 0;
-      color: #fff200;
+      color: #ffff00;
     }}
     .ship-source, .equip-efficiency {{
       width: 570px;
       border-collapse: collapse;
       table-layout: fixed;
-      background: rgba(50,50,50,.5);
+      background: rgba(50,50,50,{ALPHA_127});
       font-size: 20px;
       line-height: 26px;
     }}
@@ -511,8 +515,12 @@ def _equip_common_document(
         _equip_use_item(index, name, use.get(name), special=special_use)
         for index, name in enumerate(MAP_EQUIP_USE, start=1)
     )
-    type_color = "#646464" if owner_text else ("#0b4fff" if type_text in {"设备", "货物", "唯一设备"} else "#d00000")
-    tag_color = "#d00000" if owner_text else "rgba(100,100,100,.78)"
+    type_color = (
+        f"rgba(100,100,100,{ALPHA_200})"
+        if owner_text
+        else ("#0000ff" if type_text in {"设备", "货物", "唯一设备"} else "#ff0000")
+    )
+    tag_color = "#ff0000" if owner_text else f"rgba(100,100,100,{ALPHA_200})"
     body = f"""
     <main class="equip-card">
       <div class="equip-title nowrap">{_e(title)}</div>
@@ -535,7 +543,7 @@ def _equip_common_document(
       min-height: {height}px;
       padding-top: 0;
       overflow: hidden;
-      background: rgba(100,100,100,.78);
+      background: rgba(100,100,100,{ALPHA_200});
     }}
     .equip-card::before {{
       content: none;
@@ -547,7 +555,7 @@ def _equip_common_document(
       text-align: center;
       font-size: 30px;
       line-height: 37px;
-      background: rgba(0,0,0,.5);
+      background: rgba(0,0,0,{ALPHA_127});
     }}
     .level-bg {{
       position: relative;
@@ -630,7 +638,7 @@ def _equip_common_document(
       margin-bottom: 4px;
       min-height: 35px;
       padding: 3px 15px;
-      background: rgba(0,0,0,.5);
+      background: rgba(0,0,0,{ALPHA_127});
       font-size: 24px;
       line-height: 29px;
     }}
@@ -650,7 +658,7 @@ def _equip_common_document(
       color: white;
     }}
     .equip-value {{
-      color: #fff200;
+      color: #ffff00;
       text-align: right;
       min-width: 80px;
     }}
@@ -674,7 +682,7 @@ def _equip_common_document(
       margin: 0 15px 15px;
       padding: 8px 26px;
       min-height: 152px;
-      background: rgba(0,0,0,.5);
+      background: rgba(0,0,0,{ALPHA_127});
     }}
     .use-grid.special-use {{
       display: block;
@@ -813,7 +821,7 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
       display: inline-block;
       max-width: 150px;
       padding: 0 2px;
-      background: rgba(0,0,0,.5);
+      background: rgba(0,0,0,{ALPHA_127});
       color: var(--rarity);
       font-size: 20px;
       line-height: 26px;
@@ -885,13 +893,13 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       text-align: center;
       font-size: 40px;
       line-height: 50px;
-      background: rgba(100,100,100,.2);
+      background: rgba(100,100,100,{ALPHA_50});
     }}
     .stage-row {{
       display: grid;
       grid-template-columns: 150px 1fr;
       border-bottom: 1px solid white;
-      background: rgba(100,100,100,.2);
+      background: rgba(100,100,100,{ALPHA_50});
     }}
     .stage-label {{
       display: flex;
@@ -931,7 +939,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       display: grid;
       grid-template-columns: 100px 1fr;
       border-bottom: 1px solid white;
-      background: rgba(100,100,100,.2);
+      background: rgba(100,100,100,{ALPHA_50});
     }}
     .drop-label {{
       display: flex;
@@ -969,7 +977,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
     }}
     .drop-empty {{
       padding: 15px;
-      background: rgba(100,100,100,.2);
+      background: rgba(100,100,100,{ALPHA_50});
       border-bottom: 1px solid white;
     }}
     """
