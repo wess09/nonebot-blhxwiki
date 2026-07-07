@@ -1,6 +1,7 @@
 blhx-wiki-mirai-plugin/
 blhx-wiki/
 blhx_wiki/
+AzurLane/
 .venv/
 __pycache__/
 *.py[cod]

@@ -404,7 +404,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     .skill-icon img, .skill-icon .empty-image {{
       width: 80px;
       height: 80px;
-      object-fit: cover;
+      object-fit: fill;
       font-size: 13px;
     }}
     .skill-detail {{
@@ -674,13 +674,8 @@ def _equip_common_document(
     .use-grid {{
       position: relative;
       z-index: 2;
-      display: grid;
-      grid-template-columns: repeat(5, 52px);
-      grid-auto-rows: 40px;
-      justify-content: start;
-      gap: 8px 52px;
       margin: 0 15px 15px;
-      padding: 8px 26px;
+      padding: 8px 0 0;
       min-height: 152px;
       background: rgba(0,0,0,{ALPHA_127});
     }}
@@ -697,31 +692,26 @@ def _equip_common_document(
       object-fit: fill;
     }}
     .use-item {{
-      position: relative;
-      width: 52px;
-      height: 40px;
+      position: absolute;
+      left: var(--use-x);
+      top: var(--use-y);
       color: #151515;
       text-align: center;
       font-size: 14px;
       line-height: 18px;
-      overflow: hidden;
     }}
     .use-item.disabled {{
       opacity: .5;
       color: #333;
     }}
     .use-item img {{
-      width: 52px;
-      height: 40px;
-      object-fit: contain;
+      width: auto;
+      height: auto;
     }}
     .use-item.disabled img {{
       opacity: .5;
     }}
     .use-grid.special-use .use-item {{
-      position: absolute;
-      left: var(--use-x);
-      top: var(--use-y);
       border: 0;
       background: transparent;
     }}
@@ -1209,7 +1199,7 @@ def _ship_attr_cell(index: int, label: str, value: str) -> str:
 
 
 def _ship_skill(skill) -> str:
-    icon = _image_url(skill.pic)
+    icon = _skill_icon_url(skill)
     return f"""
     <div class="skill">
       <div class="skill-icon">{_image_or_empty(icon, skill.name)}</div>
@@ -1219,6 +1209,13 @@ def _ship_skill(skill) -> str:
       </div>
     </div>
     """
+
+
+def _skill_icon_url(skill) -> str:
+    direct = _image_url(skill.pic)
+    if direct:
+        return direct
+    return ""
 
 
 def _ship_from_rows(data: ShipAttrData) -> str:
@@ -1312,7 +1309,7 @@ def _equip_use_item(index: int, name: str, slot: int | None, *, special: bool = 
     content = _image_or_empty(icon, text)
     count = (index - 1) % 5
     row = (index - 1) // 5
-    style = f"--use-x:{26 + count * 104}px;--use-y:{8 + row * 48}px" if special else ""
+    style = f"--use-x:{26 + count * 104}px;--use-y:{8 + row * 48}px"
     return f"<div class='use-item {'disabled' if disabled else ''}' style='{style}'>{tag}{content}</div>"
 
 

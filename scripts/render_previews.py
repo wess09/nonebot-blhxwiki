@@ -60,15 +60,19 @@ async def main() -> None:
         skill=[
             SkillData(
                 "Grin and fire！",
-                "",
+                "https://patchwiki.biligame.com/images/blhx/c/c6/e90lwus21f0xtioewllynavetu6slwv.png",
                 "自身在战斗中受到的伤害降低，战斗开始后每15秒，有概率触发一轮弹幕射击。",
             ),
             SkillData(
                 "柴郡PowerUp！",
-                "",
+                "https://patchwiki.biligame.com/images/blhx/2/24/3q9exer399o8p1mzonv8p2wgwjg5g7m.png",
                 "自身主炮效率提高，防空炮效率提高；战斗中每20秒，提高自身炮击、防空属性。",
             ),
-            SkillData("专属弹幕-柴郡", "", "主炮每进行若干次攻击，触发专属弹幕。"),
+            SkillData(
+                "专属弹幕-柴郡",
+                "https://patchwiki.biligame.com/images/blhx/5/5c/3vprqr7eyw1vmippsbr500d1vzmr6st.png",
+                "主炮每进行若干次攻击，触发专属弹幕。",
+            ),
         ],
         equip_detail=[
             EquipEfficiencyData("槽位", "装备类型", "效率", "武器数", "预装填数"),

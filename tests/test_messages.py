@@ -80,7 +80,7 @@ def test_render_html_keeps_legacy_component_coordinates():
             level="稀有",
             camp="白鹰",
             type="驱逐",
-            skill=[SkillData("炮术指挥", "", "提高舰队炮击属性。")],
+            skill=[SkillData("炮术指挥", "https://example.com/skill.png", "提高舰队炮击属性。")],
         )
     ).html
     assert "left: 150px;" in ship_html
@@ -89,6 +89,8 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "height: 94px;" in ship_html
     assert '<div class="skill-detail-text">炮术指挥 提高舰队炮击属性。</div>' in ship_html
     assert '<div class="skill-name">炮术指挥</div>' in ship_html
+    assert "https://example.com/skill.png" in ship_html
+    assert "object-fit: fill;" in ship_html
     assert '<section class="ship-side">' in ship_html
     assert '<section class="ship-panel">' in ship_html
     assert "margin-top: 10px;" in ship_html
@@ -110,6 +112,9 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "repeating-linear-gradient(0deg" not in equip_html
     assert "rgba(100,100,100,0.7843137255)" in equip_html
     assert "background: #ff0000;" in equip_html
+    assert "--use-x:26px;--use-y:8px" in equip_html
+    assert "width: 52px;" not in equip_html
+    assert "height: 40px;" not in equip_html
 
     device_equip_html = build_render_document(EquipAttrData(type="设备")).html
     assert "background: #0000ff;" in device_equip_html
