@@ -245,12 +245,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       background-position: center;
     }}
     .ship-bg::after {{
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(90deg, rgba(255,255,255,.06), transparent 38%, rgba(0,0,0,.2)),
-        repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 1px, transparent 1px 42px);
+      content: none;
     }}
     .ship-art {{
       position: absolute;
@@ -543,13 +538,7 @@ def _equip_common_document(
       background: rgba(100,100,100,.78);
     }}
     .equip-card::before {{
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.12)),
-        repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 16px);
-      pointer-events: none;
+      content: none;
     }}
     .equip-title {{
       position: relative;

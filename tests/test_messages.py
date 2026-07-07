@@ -95,6 +95,8 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "empty-skill" not in ship_html
     assert "grid-template-columns: repeat(3, 177px);" in ship_html
     assert "grid-template-columns: 30px 147px;" in ship_html
+    assert ".ship-bg::after" in ship_html
+    assert "linear-gradient(90deg, rgba(255,255,255,.06)" not in ship_html
 
     equip_html = build_render_document(
         EquipAttrData(name="五联装533mm鱼雷", type="鱼雷", tag="雷击", level=4, tno=3)
@@ -102,6 +104,7 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "left: 224px;" in equip_html
     assert "width: 576px;" in equip_html
     assert "border: 1px solid rgba(255,255,255,.5);" not in equip_html
+    assert "repeating-linear-gradient(0deg" not in equip_html
 
     special_html = build_render_document(
         SpecialEquipData(name="勇敢的美梦枕", owner="拉菲", level=4, tno=3, use="驱逐")
