@@ -412,6 +412,7 @@ class CommandConfig:
             self.dress,
             self.dress_large,
             self.pic_large,
+            self.update,
             self.from_,
             self.tech,
             self.evaluate,

@@ -31,6 +31,7 @@ from nonebot_plugin_blhxwiki.services import (
 
 def test_phrase_command_extracts_alias_and_action():
     assert phrase_command("wiki拉菲皮肤") == ["wiki", "拉菲", "皮肤"]
+    assert phrase_command("wiki拉菲改造") == ["wiki", "拉菲", "改造"]
 
 
 def test_draw_list_returns_text():
