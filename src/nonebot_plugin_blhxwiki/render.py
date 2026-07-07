@@ -827,8 +827,9 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
     drops = sum(max(1, len(line.drop_item_list) // 6 + 1) * 52 for line in data.drop_table.drop_line_list)
     height = max(560, 360 + drops)
     map_image = _image_url(data.pic)
-    boss_text = data.boss.replace("|||", "\n")
+    boss_text = "\n".join(piece for piece in data.boss.split("|||") if piece)
     drop_rows = "".join(_drop_line(line.label, line.drop_item_list) for line in data.drop_table.drop_line_list)
+    stage_background = _asset_url('image', 'icon', 'others', 'stage_bg.png')
     body = f"""
     <main class="stage-card">
       <div class="stage-top">
@@ -856,10 +857,9 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       width: {width}px;
       min-height: {height}px;
       padding: 0;
-      background:
-        {_css_url(_asset_url('image', 'icon', 'others', 'stage_bg.png'))},
-        linear-gradient(135deg, #343434, #222);
-      background-size: cover;
+      background: #404040;
+      {f"background-image: {_css_url(stage_background)};" if stage_background else ""}
+      background-size: 100% 100%;
       overflow: hidden;
     }}
     .stage-top {{
@@ -874,33 +874,37 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       flex: 0 0 690px;
       color: white;
       font-size: 24px;
-      line-height: 32px;
+      line-height: 29px;
     }}
     .stage-title {{
-      height: 51px;
+      height: 52px;
       border-top: 1px solid white;
       border-bottom: 1px solid white;
       text-align: center;
       font-size: 40px;
       line-height: 50px;
-      background: rgba(100,100,100,{ALPHA_50});
+      font-weight: 400;
     }}
     .stage-row {{
-      display: grid;
-      grid-template-columns: 150px 1fr;
+      position: relative;
+      min-height: 40px;
       border-bottom: 1px solid white;
       background: rgba(100,100,100,{ALPHA_50});
     }}
     .stage-label {{
+      position: absolute;
+      left: 0;
+      top: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 42px;
-      border-right: 1px solid white;
+      width: 150px;
+      height: 100%;
     }}
     .stage-value {{
-      min-height: 42px;
-      padding: 5px 2px;
+      min-height: 39px;
+      margin-left: 152px;
+      padding: 5px 0;
       white-space: pre-wrap;
     }}
     .stage-note {{
@@ -911,12 +915,11 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
     .stage-map {{
       width: 530px;
       flex: 0 0 530px;
-      min-height: 260px;
     }}
     .stage-map img, .stage-map .empty-image {{
       width: 530px;
       height: auto;
-      object-fit: contain;
+      object-fit: fill;
     }}
     .drops {{
       margin: 20px 0 0 20px;
@@ -926,25 +929,29 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       font-size: 20px;
     }}
     .drop-line {{
-      display: grid;
-      grid-template-columns: 100px 1fr;
+      position: relative;
+      min-height: 51px;
       border-bottom: 1px solid white;
       background: rgba(100,100,100,{ALPHA_50});
     }}
     .drop-label {{
+      position: absolute;
+      left: 0;
+      top: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-right: 1px solid white;
-      padding: 5px;
+      width: 100px;
+      height: 100%;
       min-height: 50px;
     }}
     .drop-items {{
+      margin-left: 100px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 5px 2px;
-      padding: 5px;
+      padding: 5px 0;
       min-height: 50px;
     }}
     .drop-item {{

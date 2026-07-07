@@ -114,6 +114,7 @@ async def main() -> None:
 
     stage = StageData(
         name="1-1：近海演习",
+        pic="https://patchwiki.biligame.com/images/blhx/9/98/0fcnms4c20jg119cb6c1ir315kkplz4.jpg",
         times_min="2次战斗敌方旗舰出现",
         level="1 - 3",
         exp="小型舰队:6  中型舰队:7  大型舰队:8",
@@ -126,17 +127,41 @@ async def main() -> None:
                 DropLine(
                     "舰船",
                     [
-                        DropItem(name="彗星", color="#1bb7eb"),
-                        DropItem(name="狐提", color="#1bb7eb"),
-                        DropItem(name="小天鹅", color="#dbdcdf"),
-                        DropItem(name="卡辛", color="#dbdcdf"),
+                        DropItem(
+                            pic="image/icon/head/彗星.png",
+                            name="彗星",
+                            color="#1bb7eb",
+                        ),
+                        DropItem(
+                            pic="image/icon/head/狐提.png",
+                            name="狐提",
+                            color="#1bb7eb",
+                        ),
+                        DropItem(
+                            pic="image/icon/head/小天鹅.png",
+                            name="小天鹅",
+                            color="#dbdcdf",
+                        ),
+                        DropItem(
+                            pic="image/icon/head/卡辛.png",
+                            name="卡辛",
+                            color="#dbdcdf",
+                        ),
                     ],
                 ),
                 DropLine(
                     "图纸",
                     [
-                        DropItem(name="单装127mm主炮T3", color="#ae90ef"),
-                        DropItem(name="三联装鱼雷T2", color="#1bb7eb"),
+                        DropItem(
+                            pic="image/equip/单装127mm主炮.png",
+                            name="单装127mm主炮T3",
+                            color="#ae90ef",
+                        ),
+                        DropItem(
+                            pic="image/equip/三联装533mm鱼雷.png",
+                            name="三联装鱼雷T2",
+                            color="#1bb7eb",
+                        ),
                     ],
                 ),
             ]

@@ -145,9 +145,13 @@ def test_render_html_keeps_legacy_component_coordinates():
     stage_html = build_render_document(StageData(name="1-1")).html
     assert "padding: 20px 20px 0;" in stage_html
     assert "flex: 0 0 690px;" in stage_html
-    assert "gap: 20px;" in stage_html
     assert "flex: 0 0 530px;" in stage_html
     assert "width: 1240px;" in stage_html
+    assert "width: 150px;" in stage_html
+    assert "margin-left: 152px;" in stage_html
+    assert "width: 100px;" in stage_html
+    assert "margin-left: 100px;" in stage_html
+    assert "grid-template-columns: 100px 1fr;" not in stage_html
 
     ship_equip_html = build_render_document(ShipEquipData()).html
     assert "width: 2170px;" in ship_equip_html
