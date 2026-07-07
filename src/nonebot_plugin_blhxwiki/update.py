@@ -39,11 +39,12 @@ async def update_all() -> str:
 
 async def update_ship_name_list(fetch_text=get_text) -> int:
     doc = BeautifulSoup(await fetch_text(SHIP_LIST_URL, use_cache=False), "html.parser")
-    names = _dedupe_names(
+    raw_names = [
         str(link.get("title", "")).replace(" ", "_").lower()
         for link in doc.select('div[id="CardSelectTr"] span[class="jntj-4"] a')
         if link.get("title")
-    )
+    ]
+    names = _dedupe_names(raw_names)
     if names:
         constants.SHIP_LIST[:] = names
         rebuild_name_list()

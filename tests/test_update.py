@@ -50,7 +50,8 @@ async def test_update_name_lists_rebuilds_search_constants(monkeypatch, isolated
         assert equip_result.duplicates == ("测试_装备",)
         assert constants.SHIP_LIST == ["测试_舰娘"]
         assert constants.EQUIP_LIST == ["测试_装备"]
-        assert constants.NAME_LIST[:2] == ["测试_舰娘", "测试_装备"]
+        assert constants.NAME_LIST[0] == "测试_舰娘"
+        assert "测试_装备" in constants.NAME_LIST
         assert isolated_configs.common.runtime_name_list_path.exists()
 
         constants.SHIP_LIST[:] = []
@@ -58,9 +59,39 @@ async def test_update_name_lists_rebuilds_search_constants(monkeypatch, isolated
         constants.NAME_LIST[:] = []
         load_runtime_name_lists(isolated_configs.common)
 
-        assert constants.SHIP_LIST == ["测试_舰娘"]
-        assert constants.EQUIP_LIST == ["测试_装备"]
-        assert constants.NAME_LIST[:2] == ["测试_舰娘", "测试_装备"]
+        assert constants.SHIP_LIST[0] == "测试_舰娘"
+        assert "威廉·d·波特" in constants.SHIP_LIST
+        assert constants.EQUIP_LIST[0] == "测试_装备"
+        assert "零号协议密钥" in constants.EQUIP_LIST
+        assert constants.NAME_LIST[0] == "测试_舰娘"
+        assert "测试_装备" in constants.NAME_LIST
+    finally:
+        constants.SHIP_LIST[:] = old_ship
+        constants.EQUIP_LIST[:] = old_equip
+        constants.NAME_LIST[:] = old_names
+
+
+@pytest.mark.asyncio
+async def test_update_ship_name_list_deduplicates_entries(isolated_configs):
+    old_ship = list(constants.SHIP_LIST)
+    old_equip = list(constants.EQUIP_LIST)
+    old_names = list(constants.NAME_LIST)
+
+    async def fetch(url: str, use_cache: bool = True) -> str:
+        assert url == SHIP_LIST_URL
+        assert use_cache is False
+        return """
+        <div id="CardSelectTr">
+          <span class="jntj-4"><a title="威廉·D·波特"></a></span>
+          <span class="jntj-4"><a title="威廉·D·波特"></a></span>
+          <span class="jntj-4"><a title="拉菲 II"></a></span>
+        </div>
+        """
+
+    try:
+        assert await update_ship_name_list(fetch) == 2
+        assert constants.SHIP_LIST == ["威廉·d·波特", "拉菲_ii"]
+        assert constants.NAME_LIST[:2] == ["威廉·d·波特", "拉菲_ii"]
     finally:
         constants.SHIP_LIST[:] = old_ship
         constants.EQUIP_LIST[:] = old_equip

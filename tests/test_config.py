@@ -66,9 +66,12 @@ def test_config_store_loads_runtime_name_lists(tmp_path):
     try:
         store.load_all()
 
-        assert constants.SHIP_LIST == ["运行时舰娘"]
-        assert constants.EQUIP_LIST == ["运行时装备"]
-        assert constants.NAME_LIST[:2] == ["运行时舰娘", "运行时装备"]
+        assert constants.SHIP_LIST[0] == "运行时舰娘"
+        assert "威廉·d·波特" in constants.SHIP_LIST
+        assert constants.EQUIP_LIST[0] == "运行时装备"
+        assert "零号协议密钥" in constants.EQUIP_LIST
+        assert constants.NAME_LIST[0] == "运行时舰娘"
+        assert "运行时装备" in constants.NAME_LIST
     finally:
         constants.SHIP_LIST[:] = old_ship
         constants.EQUIP_LIST[:] = old_equip
@@ -97,9 +100,12 @@ def test_config_store_autoloads_cloned_resource_pack_runtime_names(tmp_path, mon
         store.load_all()
 
         assert store.common.root == resource.resolve()
-        assert constants.SHIP_LIST == ["资源包舰娘"]
-        assert constants.EQUIP_LIST == ["资源包装备", "零号协议密钥"]
-        assert constants.NAME_LIST[:3] == ["资源包舰娘", "资源包装备", "零号协议密钥"]
+        assert constants.SHIP_LIST[0] == "资源包舰娘"
+        assert "威廉·d·波特" in constants.SHIP_LIST
+        assert constants.EQUIP_LIST[:2] == ["资源包装备", "零号协议密钥"]
+        assert "鏖杀公" in constants.EQUIP_LIST
+        assert constants.NAME_LIST[0] == "资源包舰娘"
+        assert "威廉·d·波特" in constants.NAME_LIST
     finally:
         constants.SHIP_LIST[:] = old_ship
         constants.EQUIP_LIST[:] = old_equip
@@ -111,6 +117,13 @@ def test_builtin_equip_list_tracks_current_wiki_snapshot():
     assert "零号协议密钥" in constants.EQUIP_LIST
     assert "兵装补给(航空)" in constants.EQUIP_LIST
     assert "鏖杀公" in constants.EQUIP_LIST
+
+
+def test_builtin_ship_list_tracks_current_wiki_snapshot():
+    assert len(constants.SHIP_LIST) >= 860
+    assert "威廉·d·波特" in constants.SHIP_LIST
+    assert "拉菲ii" in constants.SHIP_LIST
+    assert "里士满" in constants.SHIP_LIST
 
 
 def test_config_hot_reload_detects_yaml_changes(isolated_configs):

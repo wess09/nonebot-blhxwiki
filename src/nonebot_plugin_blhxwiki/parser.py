@@ -52,6 +52,9 @@ async def parse_wiki_page(
                 return await parse_wiki_page(
                     await fetch_text(build_wiki_page_url(direct_title)), new_commands, fetch_text
                 )
+            if direct_title:
+                wiki_search_result.result = [direct_title]
+                return wiki_search_result
             candidates = search(commands)
             if candidates:
                 local_result = await search_result_to_data(candidates, commands, fetch_text)

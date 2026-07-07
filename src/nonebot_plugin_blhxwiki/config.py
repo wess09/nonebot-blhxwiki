@@ -167,8 +167,14 @@ def save_yaml_map(file: Path, values: dict[str, Any]) -> None:
 
 def load_runtime_name_lists(common: CommonPaths) -> None:
     values = load_yaml_map(common.runtime_name_list_path)
-    ship_list = _dedupe_string_list(values.get("ship_list"))
-    equip_list = _dedupe_string_list(values.get("equip_list"))
+    ship_list = _merge_runtime_with_defaults(
+        _dedupe_string_list(values.get("ship_list")),
+        constants.DEFAULT_SHIP_LIST,
+    )
+    equip_list = _merge_runtime_with_defaults(
+        _dedupe_string_list(values.get("equip_list")),
+        constants.DEFAULT_EQUIP_LIST,
+    )
     changed = False
     if ship_list:
         constants.SHIP_LIST[:] = ship_list
@@ -192,6 +198,18 @@ def save_runtime_name_lists(common: CommonPaths) -> None:
 
 def rebuild_name_list() -> None:
     constants.NAME_LIST[:] = constants.SHIP_LIST + constants.EQUIP_LIST + constants.OTHER_LIST
+
+
+def _merge_runtime_with_defaults(runtime: list[str], defaults: tuple[str, ...]) -> list[str]:
+    if not runtime:
+        return []
+    names = list(runtime)
+    seen = set(names)
+    for name in defaults:
+        if name not in seen:
+            names.append(name)
+            seen.add(name)
+    return names
 
 
 def _dedupe_string_list(value: Any) -> list[str]:

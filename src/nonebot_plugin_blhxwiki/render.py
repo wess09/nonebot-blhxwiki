@@ -239,7 +239,8 @@ def _base_css() -> str:
       overflow: hidden;
       text-overflow: ellipsis;
     }}
-    .number-font {{
+    .number-font,
+    .numeric-value {{
       font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
       font-variant-numeric: tabular-nums;
     }}
