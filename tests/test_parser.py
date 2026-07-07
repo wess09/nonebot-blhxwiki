@@ -29,6 +29,9 @@ from nonebot_plugin_blhxwiki.parser import (
 def test_search_normalizes_mixed_keyword():
     assert "拉菲" in search(["wiki", "拉-菲"])
     assert "PVE用舰船综合性能强度榜" in search(["wiki", "pve榜"])
+    assert "萌新入坑推荐榜" in search(["wiki", "萌新榜"])
+    assert "兑换装备推荐榜" in search(["wiki", "兑换榜"])
+    assert "井号打捞表" in search(["wiki", "打捞表"])
 
 
 def test_normalize_build_time():

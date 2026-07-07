@@ -1874,7 +1874,16 @@ SHIP_LIST = ['特装型布里mkiii',
  '睦月',
  '如月']
 
-OTHER_LIST = ['PVE用舰船综合性能强度榜', '装备一图榜', '认知觉醒推荐榜']
+OTHER_LIST = [
+    'PVE用舰船综合性能强度榜',
+    '装备一图榜',
+    '认知觉醒推荐榜',
+    '萌新入坑推荐榜',
+    '兑换装备推荐榜',
+    '装备研发推荐榜',
+    '改造舰船推荐榜',
+    '井号打捞表',
+]
 
 NAME_LIST = SHIP_LIST + EQUIP_LIST + OTHER_LIST
 ship_class_list: list[str | None] = []
