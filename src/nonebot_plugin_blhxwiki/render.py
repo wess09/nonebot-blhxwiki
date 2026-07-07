@@ -76,6 +76,7 @@ class HtmlRenderDocument:
     html: str
     width: int
     height: int
+    scale: int = 1
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,7 @@ async def render_to_png_bytes(data: Data) -> bytes:
         wait=0,
         full_page=True,
         type="png",
-        device_scale_factor=1,
+        device_scale_factor=document.scale,
         viewport={"width": document.width, "height": document.height},
     )
 
@@ -2030,7 +2031,7 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       overflow-wrap: anywhere;
     }}
     """
-    return HtmlRenderDocument(_page("配装推荐", body, css, width, height), width, height)
+    return HtmlRenderDocument(_page("配装推荐", body, css, width, height), width, height, scale=2)
 
 
 def _plain_document(text: str) -> HtmlRenderDocument:

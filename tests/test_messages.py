@@ -57,12 +57,37 @@ async def test_render_ship_attr_to_png_bytes(monkeypatch):
     async def fake_html_to_pic(html, **kwargs):
         assert "ship-card" in html
         assert kwargs["viewport"] == {"width": 1280, "height": 720}
+        assert kwargs["device_scale_factor"] == 1
         return b"\x89PNG\r\n\x1a\nhtmlrender"
 
     monkeypatch.setattr("nonebot_plugin_blhxwiki.render._html_renderer", lambda: fake_html_to_pic)
     image = await render_to_png_bytes(data)
     assert image.startswith(b"\x89PNG")
     assert b"htmlrender" in image
+
+
+@pytest.mark.asyncio
+async def test_render_ship_equip_uses_high_density_png(monkeypatch):
+    data = ShipEquipData(
+        equip_lists=[
+            [
+                EquipLabelData("特殊兵装"),
+                EquipLabelData("专属特殊兵装", ["勇敢的美梦之枕"]),
+            ]
+        ]
+    )
+
+    async def fake_html_to_pic(html, **kwargs):
+        assert "ship-equip-card" in html
+        assert kwargs["viewport"]["width"] == 1280
+        assert kwargs["device_scale_factor"] == 2
+        return b"\x89PNG\r\n\x1a\nship-equip"
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.render._html_renderer", lambda: fake_html_to_pic)
+    image = await render_to_png_bytes(data)
+
+    assert image.startswith(b"\x89PNG")
+    assert b"ship-equip" in image
 
 
 def test_render_documents_keep_legacy_dimensions_and_surfaces():
@@ -79,6 +104,8 @@ def test_render_documents_keep_legacy_dimensions_and_surfaces():
         document = build_render_document(data)
         assert document.width == width
         assert marker in document.html
+    assert build_render_document(ShipEquipData()).scale == 2
+    assert build_render_document(ShipAttrData()).scale == 1
 
 
 def test_local_render_assets_are_embedded_as_data_uri(tmp_path):
