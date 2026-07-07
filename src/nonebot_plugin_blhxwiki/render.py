@@ -191,9 +191,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     type_icon = _asset_url("image", "icon", "ship", f"{data.type}.png")
     ship_art = _ship_art_placement(data)
     attrs = _ship_attrs(data)
-    skills = "".join(_ship_skill(skill) for skill in data.skill) or (
-        "<div class='skill empty-skill'><div class='skill-detail'>暂无技能数据</div></div>"
-    )
+    skills = "".join(_ship_skill(skill) for skill in data.skill)
     from_rows = _ship_from_rows(data)
     equip_table = _ship_equip_efficiency_table(data)
 
@@ -209,9 +207,11 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       <div class="type-icon">{_image_or_empty(type_icon, data.type)}</div>
       <div class="ship-name nowrap">{_e(data.name or '舰船属性')}</div>
       <div class="ship-code nowrap">{_e(data.code)}</div>
-      <section class="ship-panel">
-        <div class="attr-grid">{attr_cells}</div>
-        <div class="skills">{skills}</div>
+      <section class="ship-side">
+        <section class="ship-panel">
+          <div class="attr-grid">{attr_cells}</div>
+          <div class="skills">{skills}</div>
+        </section>
         <table class="ship-source">
           <tr>
             <th>建造时间</th>
@@ -329,14 +329,19 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       color: rgba(255,255,255,.9);
       text-shadow: 0 1px 2px rgba(0,0,0,.7);
     }}
-    .ship-panel {{
+    .ship-side {{
       position: absolute;
       left: 680px;
       top: 20px;
       width: 570px;
-      min-height: 190px;
       max-height: 690px;
+      overflow: hidden;
+    }}
+    .ship-panel {{
+      width: 570px;
+      min-height: 190px;
       padding: 10px;
+      padding-bottom: 0;
       overflow: hidden;
       background: rgba(100,100,100,.2);
       border: 1px solid rgba(255,255,255,.95);
@@ -380,7 +385,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       margin-left: 5px;
     }}
     .skills {{
-      margin-top: 40px;
+      margin-top: 10px;
     }}
     .skill {{
       display: grid;
@@ -421,14 +426,8 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       top: 0;
       color: #fff200;
     }}
-    .empty-skill {{
-      display: block;
-      padding: 14px;
-      min-height: 52px;
-    }}
     .ship-source, .equip-efficiency {{
       width: 570px;
-      margin-left: -10px;
       border-collapse: collapse;
       table-layout: fixed;
       background: rgba(50,50,50,.5);
