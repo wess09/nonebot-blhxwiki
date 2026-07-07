@@ -15,9 +15,10 @@
 - 模拟大建、活动池读取、猜老婆
 - 群聊戳一戳触发配置语音查询
 - 舰队科技筛选表 `wiki 筛选 [舰种] [科技属性] [页码]`
-- HTTP 缓存、图片读取、OneBot v11 消息发送
+- wiki 名称列表更新持久化、装备缺失图标自动缓存
+- 配置文件热重载、HTTP 缓存、图片读取、OneBot v11 消息发送
 
-说明：原 Mirai 版本的 AWT 精细海报绘制已迁移为 `nonebot-plugin-htmlrender` 信息卡，保留信息完整性和图片发送能力；像素级版式可继续按 `legacy/` 的组件逐个复刻。
+说明：原 Mirai 版本的 AWT 海报绘制已迁移为 `nonebot-plugin-htmlrender` 信息卡，并按现有资源包复刻碧蓝航线风格；渲染资源优先读取本地 `blhx-wiki` 数据目录。
 
 ## 运行要求
 
@@ -47,8 +48,10 @@ nonebot.load_plugin("nonebot_plugin_blhxwiki")
 - `config/AliasConfig.yml`
 - `config/WikiConfig.yml`
 - `config/AutoReplyConfig.yml`
+- `config/RuntimeNameList.yml`
 - `config/active_pool.json`
 - `image/ship/`
+- `image/equip/`
 - `image/skin/`
 - `image/emoji/`
 
