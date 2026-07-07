@@ -405,12 +405,20 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     }}
     .skill-detail {{
       align-self: center;
+      position: relative;
       padding: 0 10px;
       font-size: 16px;
       line-height: 22px;
       color: white;
+      white-space: normal;
+    }}
+    .skill-detail-text {{
+      color: white;
     }}
     .skill-name {{
+      position: absolute;
+      left: 10px;
+      top: 0;
       color: #fff200;
     }}
     .empty-skill {{
@@ -1207,8 +1215,8 @@ def _ship_skill(skill) -> str:
     <div class="skill">
       <div class="skill-icon">{_image_or_empty(icon, skill.name)}</div>
       <div class="skill-detail">
-        <span class="skill-name">{_e(skill.name)}</span>
-        {_e(' ' + skill.detail)}
+        <div class="skill-detail-text">{_e(skill.name + ' ' + skill.detail)}</div>
+        <div class="skill-name">{_e(skill.name)}</div>
       </div>
     </div>
     """

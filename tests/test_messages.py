@@ -19,6 +19,7 @@ from nonebot_plugin_blhxwiki.models import (
     ShipAttrData,
     ShipData,
     ShipEquipData,
+    SkillData,
     SpecialEquipData,
     StageData,
     TextData,
@@ -74,12 +75,20 @@ def test_local_render_assets_are_embedded_as_data_uri(tmp_path):
 
 def test_render_html_keeps_legacy_component_coordinates():
     ship_html = build_render_document(
-        ShipAttrData(name="拉菲", level="稀有", camp="白鹰", type="驱逐")
+        ShipAttrData(
+            name="拉菲",
+            level="稀有",
+            camp="白鹰",
+            type="驱逐",
+            skill=[SkillData("炮术指挥", "", "提高舰队炮击属性。")],
+        )
     ).html
     assert "left: 150px;" in ship_html
     assert "top: 5px;" in ship_html
     assert "width: 301px;" in ship_html
     assert "height: 94px;" in ship_html
+    assert '<div class="skill-detail-text">炮术指挥 提高舰队炮击属性。</div>' in ship_html
+    assert '<div class="skill-name">炮术指挥</div>' in ship_html
 
     equip_html = build_render_document(
         EquipAttrData(name="五联装533mm鱼雷", type="鱼雷", tag="雷击", level=4, tno=3)
