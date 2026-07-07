@@ -762,19 +762,13 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
       width: {width}px;
       height: {height}px;
       overflow: hidden;
-      background:
-        radial-gradient(circle at 85% 55%, rgba(255,255,255,.75), transparent 3%),
-        linear-gradient(135deg, #1b314a, #3e6178 55%, #20314f);
+      background: #202020;
     }}
     .draw-bg {{
       position: absolute;
       inset: 0;
       background-image: {_css_url(background)};
-      background-size: cover;
-      background-position: center;
-    }}
-    .draw-bg::after {{
-      content: none;
+      background-size: 100% 100%;
     }}
     .draw-grid {{
       position: absolute;
@@ -800,8 +794,9 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
       object-fit: cover;
       font-size: 46px;
       font-weight: 700;
-      background: rgba(20,20,20,.8);
+      background: #333333;
       color: white;
+      border: 0;
     }}
     .draw-name {{
       position: absolute;
@@ -809,12 +804,11 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
       top: 95px;
       transform: translateX(-50%);
       display: inline-block;
-      max-width: 150px;
-      padding: 0 2px;
+      width: max-content;
       background: rgba(0,0,0,{ALPHA_127});
       color: var(--rarity);
       font-size: 20px;
-      line-height: 26px;
+      line-height: 23px;
       text-align: center;
       white-space: nowrap;
     }}
@@ -1339,7 +1333,7 @@ def _draw_pic(item: DrawResultItem) -> str:
     local = configs.common.head_path / f"{item.name}.png"
     if local.exists():
         return _file_url(local)
-    fallback = configs.common.head_path / f"其他{item.rarity}.png"
+    fallback = configs.common.head_path / "其他R.png"
     if fallback.exists():
         return _file_url(fallback)
     return ""

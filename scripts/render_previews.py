@@ -174,7 +174,7 @@ async def main() -> None:
             DrawResultItem("R", "其他R"),
             DrawResultItem("R", "其他R"),
             DrawResultItem("R", "其他R"),
-            DrawResultItem("N", "其他N"),
+            DrawResultItem("SSR", "不存在的舰船"),
             DrawResultItem("UR", "乌尔里希·冯·胡滕"),
             DrawResultItem("N", "其他N"),
             DrawResultItem("R", "其他R"),

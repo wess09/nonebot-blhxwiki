@@ -141,6 +141,10 @@ def test_render_html_keeps_legacy_component_coordinates():
         (700, 200),
     ):
         assert f"--x:{x}px;--y:{y}px" in draw_html
+    assert "background-size: 100% 100%;" in draw_html
+    assert "radial-gradient" not in draw_html
+    assert "max-width: 150px;" not in draw_html
+    assert "width: max-content;" in draw_html
 
     stage_html = build_render_document(StageData(name="1-1")).html
     assert "padding: 20px 20px 0;" in stage_html
