@@ -21,6 +21,7 @@ from .models import (
     ShipEquipData,
     SpecialEquipData,
     StageData,
+    TechPointTableData,
 )
 
 MAP_EQUIP_USE = [
@@ -103,6 +104,8 @@ def build_render_document(data: Data) -> HtmlRenderDocument:
         return _draw_result_document(data)
     if isinstance(data, HelpData):
         return _help_document()
+    if isinstance(data, TechPointTableData):
+        return _tech_point_table_document(data)
     return _plain_document(data.plain_text())
 
 
@@ -2021,6 +2024,137 @@ def _plain_document(text: str) -> HtmlRenderDocument:
     }
     """
     return HtmlRenderDocument(_page("碧蓝航线 Wiki", body, css, width, height), width, height)
+
+
+def _tech_point_table_document(data: TechPointTableData) -> HtmlRenderDocument:
+    width = 1200
+    rows = data.rows[:10]
+    height = max(240, 126 + 42 + max(1, len(rows)) * 48 + 28)
+    rendered_rows = "".join(_tech_point_row(row) for row in rows)
+    body = f"""
+    <main class="tech-card">
+      <header class="tech-header">
+        <div class="tech-title title-font">舰队科技筛选</div>
+        <div class="tech-meta">{_e(data.ship_class)} / {_e(data.tech_class)} / P{data.page}</div>
+      </header>
+      <section class="tech-table">
+        <div class="tech-row tech-head">
+          <div>舰船</div><div>阵营</div><div>稀有度</div><div>获得</div><div>120级</div>
+        </div>
+        {rendered_rows or '<div class="tech-empty">暂无数据</div>'}
+      </section>
+    </main>
+    """
+    css = f"""
+    .tech-card {{
+      width: {width}px;
+      min-height: {height}px;
+      padding: 22px;
+      color: #ffffff;
+      background:
+        linear-gradient(120deg, rgba(12,31,50,.94), rgba(35,42,55,.92)),
+        rgba(100,100,100,{ALPHA_200});
+      overflow: hidden;
+    }}
+    .tech-header {{
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      border: 1px solid rgba(255,255,255,.78);
+      background: rgba(0,0,0,{ALPHA_127});
+    }}
+    .tech-title {{
+      font-size: 34px;
+      line-height: 42px;
+      text-shadow: 0 3px 0 rgba(0,0,0,.55);
+    }}
+    .tech-meta {{
+      color: #ffff00;
+      font-size: 24px;
+      line-height: 32px;
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }}
+    .tech-table {{
+      margin-top: 14px;
+      border: 1px solid rgba(255,255,255,.78);
+      background: rgba(50,50,50,{ALPHA_127});
+    }}
+    .tech-row {{
+      display: grid;
+      grid-template-columns: 260px 180px 220px 1fr 1fr;
+      min-height: 48px;
+      border-top: 1px solid rgba(255,255,255,.56);
+    }}
+    .tech-row:first-child {{
+      border-top: 0;
+    }}
+    .tech-row > div {{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      padding: 6px 10px;
+      border-left: 1px solid rgba(255,255,255,.44);
+      font-size: 22px;
+      line-height: 28px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+    .tech-row > div:first-child {{
+      border-left: 0;
+      font-weight: 700;
+    }}
+    .tech-head {{
+      min-height: 42px;
+      background: rgba(0,0,0,{ALPHA_127});
+      color: #f8dc77;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-weight: 700;
+    }}
+    .tech-value {{
+      color: #ffff00;
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }}
+    .tech-empty {{
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,.72);
+      font-size: 24px;
+    }}
+    """
+    return HtmlRenderDocument(_page("舰队科技筛选", body, css, width, height), width, height)
+
+
+def _tech_point_row(row: list[str]) -> str:
+    cells = (row + ["", "", "", "", ""])[:5]
+    rarity_color = _tech_rarity_color(cells[2])
+    return f"""
+    <div class="tech-row">
+      <div style="color:{rarity_color}">{_e(cells[0])}</div>
+      <div>{_e(cells[1])}</div>
+      <div style="color:{rarity_color}">{_e(cells[2])}</div>
+      <div class="tech-value">{_e(cells[3])}</div>
+      <div class="tech-value">{_e(cells[4])}</div>
+    </div>
+    """
+
+
+def _tech_rarity_color(rarity: str) -> str:
+    return {
+        "海上传奇": "#ee494c",
+        "决战方案": "#cc0066",
+        "超稀有": "#cc0066",
+        "精锐": "#ae90ef",
+        "稀有": "#5fc9ff",
+        "普通": "#ffffff",
+    }.get(rarity, "#ffffff")
 
 
 def _ship_rarity_no(data: ShipAttrData) -> int:

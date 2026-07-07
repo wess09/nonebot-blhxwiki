@@ -24,6 +24,7 @@ from nonebot_plugin_blhxwiki.models import (  # noqa: E402
     SkillData,
     SpecialEquipData,
     StageData,
+    TechPointTableData,
 )
 from nonebot_plugin_blhxwiki.render import render_to_png_bytes  # noqa: E402
 
@@ -184,6 +185,19 @@ async def main() -> None:
         ]
     )
 
+    tech_table = TechPointTableData(
+        ship_class="驱逐",
+        tech_class="炮击",
+        page=1,
+        rows=[
+            ["拉菲", "白鹰", "稀有", "+1", "+2"],
+            ["标枪", "皇家", "精锐", "+1", "+2"],
+            ["绫波", "重樱", "精锐", "+1", "+2"],
+            ["岛风", "重樱", "海上传奇", "+2", "+3"],
+            ["埃尔德里奇", "白鹰", "超稀有", "+1", "+2"],
+        ],
+    )
+
     ship_equip = ShipEquipData(
         equip_lists=[
             [
@@ -267,6 +281,7 @@ async def main() -> None:
     await write_preview(out / "special_equip_laffey.png", special)
     await write_preview(out / "stage_1_1_htmlrender.png", stage)
     await write_preview(out / "draw_result_htmlrender.png", draw)
+    await write_preview(out / "tech_point_table_htmlrender.png", tech_table)
     await write_preview(out / "ship_equip_htmlrender.png", ship_equip)
     await write_preview(out / "help_page_htmlrender.png", HelpData())
 

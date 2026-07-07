@@ -731,6 +731,14 @@ class DrawResultData(Data):
     results: list[DrawResultItem] = field(default_factory=list)
 
 
+@dataclass
+class TechPointTableData(Data):
+    ship_class: str = ""
+    tech_class: str = ""
+    page: int = 1
+    rows: list[list[str]] = field(default_factory=list)
+
+
 def normalize_visible(value: str) -> str:
     return "".join(ch for ch in value.lower() if code_type(ch) != 0)
 

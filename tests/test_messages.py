@@ -30,6 +30,7 @@ from nonebot_plugin_blhxwiki.models import (
     SkillData,
     SpecialEquipData,
     StageData,
+    TechPointTableData,
     TextData,
 )
 from nonebot_plugin_blhxwiki.render import build_render_document, render_to_png_bytes, _file_url
@@ -264,6 +265,19 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
     assert "INFO" not in ship_equip_html
     assert "技能" not in ship_equip_html
     assert "max-width: 230px;" not in ship_equip_html
+
+    tech_html = build_render_document(
+        TechPointTableData(
+            ship_class="驱逐",
+            tech_class="炮击",
+            page=1,
+            rows=[["拉菲", "白鹰", "稀有", "+1", "+2"]],
+        )
+    ).html
+    assert "舰队科技筛选" in tech_html
+    assert "TechPointTableData" not in tech_html
+    assert "tech-value" in tech_html
+    assert "驱逐 / 炮击 / P1" in tech_html
 
 
 def test_ship_attr_icons_keep_legacy_attribute_indexes(monkeypatch):

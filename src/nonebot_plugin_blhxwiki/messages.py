@@ -26,6 +26,7 @@ from .models import (
     ShipEquipData,
     SpecialEquipData,
     StageData,
+    TechPointTableData,
     TextData,
 )
 from .render import render_to_png_bytes
@@ -78,7 +79,16 @@ async def data_to_message(data: Data) -> Message:
         return message
     if isinstance(
         data,
-        (ShipAttrData, EquipAttrData, SpecialEquipData, ShipEquipData, StageData, DrawResultData, HelpData),
+        (
+            ShipAttrData,
+            EquipAttrData,
+            SpecialEquipData,
+            ShipEquipData,
+            StageData,
+            DrawResultData,
+            HelpData,
+            TechPointTableData,
+        ),
     ):
         return Message(MessageSegment.image(await render_to_png_bytes(data)))
     if isinstance(data, (ShipData, EquipData)):

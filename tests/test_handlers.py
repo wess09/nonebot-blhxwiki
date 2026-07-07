@@ -10,9 +10,10 @@ from PIL import Image
 
 from nonebot_plugin_blhxwiki.checker import check
 from nonebot_plugin_blhxwiki.config import configs
+from nonebot_plugin_blhxwiki.constants import ship_tech_points_map
 from nonebot_plugin_blhxwiki.draw import ACTIVE_SHIP_MAP, ActivePool, ShipRate, draw, draw_active, load_active_pools
 from nonebot_plugin_blhxwiki.handlers import phrase_command
-from nonebot_plugin_blhxwiki.models import BufferImagesData, HelpData, ImagesData, SearchData, TextData
+from nonebot_plugin_blhxwiki.models import BufferImagesData, HelpData, ImagesData, SearchData, TechPointTableData, TextData
 from nonebot_plugin_blhxwiki.question import Question
 from nonebot_plugin_blhxwiki.services import (
     handle_alias_text,
@@ -22,6 +23,7 @@ from nonebot_plugin_blhxwiki.services import (
     handle_wikiconfig_parts,
     parse_wiki_command_text,
     poke_wiki_command,
+    run_tech_point_filter_query,
     run_wiki_query,
     split_command,
 )
@@ -57,6 +59,28 @@ def test_poke_wiki_command_respects_config(isolated_configs):
     isolated_configs.command.touch_first_param = "小加加"
     isolated_configs.command.touch_second_param = "无"
     assert poke_wiki_command() is None
+
+
+@pytest.mark.asyncio
+async def test_tech_point_filter_query_uses_runtime_table():
+    old_map = dict(ship_tech_points_map)
+    try:
+        ship_tech_points_map.clear()
+        ship_tech_points_map["驱逐"] = {
+            "炮击": [[f"船{index}", "白鹰", "稀有", "+1", "+2"] for index in range(12)]
+        }
+        data = await run_tech_point_filter_query(["wiki", "筛选", "驱逐", "炮击", "2"])
+        assert isinstance(data, TechPointTableData)
+        assert data.at is True
+        assert data.page == 2
+        assert data.rows[0][0] == "船10"
+        out_of_index = await run_tech_point_filter_query(["wiki", "筛选", "驱逐", "炮击", "3"])
+        invalid = await run_tech_point_filter_query(["wiki", "筛选", "驱逐", "雷击", "1"])
+        assert out_of_index.text == "out of Index"
+        assert invalid.text.startswith("输入指令")
+    finally:
+        ship_tech_points_map.clear()
+        ship_tech_points_map.update(old_map)
 
 
 def test_alias_service_success_conflict_and_noop(isolated_configs):

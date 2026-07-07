@@ -9,11 +9,11 @@ from nonebot.adapters.onebot.v11 import Message, MessageSegment
 
 from .checker import check
 from .config import configs
-from .constants import MESSAGE_ERROR, NAME_LIST, SEARCH_URL
+from .constants import MESSAGE_ERROR, NAME_LIST, SEARCH_URL, ship_tech_points_map
 from .http import clear_remote_cache, get_bytes, get_text
-from .models import Data, SearchData
+from .models import Data, SearchData, TechPointTableData, TextData
 from .parser import FetchText, parse_wiki_page
-from .update import update_all, update_ship_icon
+from .update import update_all, update_ship_icon, update_ship_tech_points
 
 
 class AliasResult(NamedTuple):
@@ -69,6 +69,8 @@ async def run_wiki_query(
 ) -> WikiResult:
     if len(command_list) < 2:
         return WikiResult(None, command_list)
+    if command_list[1] == "筛选":
+        return WikiResult(await run_tech_point_filter_query(command_list), command_list)
     resolved = [item.lower() if index == 0 else item for index, item in enumerate(command_list)]
     lookup = resolved[1].lower()
     if lookup in configs.alias.alias_map:
@@ -93,6 +95,34 @@ async def run_wiki_query(
                 guessed, group_id, search_again=False, fetch_text=fetch_text
             )
     return WikiResult(result, resolved)
+
+
+async def run_tech_point_filter_query(command_list: list[str]) -> Data:
+    if len(command_list) < 5:
+        return TextData(text=MESSAGE_ERROR)
+    ship_class = command_list[2]
+    tech_class = command_list[3]
+    try:
+        page = int(command_list[4])
+    except ValueError:
+        return TextData(text=MESSAGE_ERROR)
+    if page < 1:
+        return TextData(text="out of Index")
+    if not ship_tech_points_map:
+        await update_ship_tech_points()
+    rows = ship_tech_points_map.get(ship_class, {}).get(tech_class)
+    if rows is None:
+        return TextData(text=MESSAGE_ERROR)
+    start = (page - 1) * 10
+    if start >= len(rows):
+        return TextData(text="out of Index")
+    return TechPointTableData(
+        command_list=list(command_list),
+        ship_class=ship_class,
+        tech_class=tech_class,
+        page=page,
+        rows=rows[start : start + 10],
+    ).activate_at()
 
 
 def phrase_command(msg: str) -> list[str] | None:
