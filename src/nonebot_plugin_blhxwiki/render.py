@@ -845,18 +845,20 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
     drop_rows = "".join(_drop_line(line.label, line.drop_item_list) for line in data.drop_table.drop_line_list)
     body = f"""
     <main class="stage-card">
-      <section class="stage-table">
-        <div class="stage-title">{_e(data.name or '关卡信息')}</div>
-        {_stage_label_value('旗舰刷新', data.times_min)}
-        {_stage_label_value('敌舰等级', data.level)}
-        {_stage_label_value('敌舰经验', data.exp)}
-        {_stage_label_value('BOSS', boss_text)}
-        {_stage_label_value('BOSS等级', data.boss_level)}
-        {_stage_label_value('BOSS经验', data.boss_exp)}
-        {_stage_label_value('油耗上限', data.cost_limit)}
-        <div class="stage-note">*彩蛋掉落暂时不显示</div>
-      </section>
-      <aside class="stage-map">{_image_or_empty(map_image, '关卡地图')}</aside>
+      <div class="stage-top">
+        <section class="stage-table">
+          <div class="stage-title">{_e(data.name or '关卡信息')}</div>
+          {_stage_label_value('旗舰刷新', data.times_min)}
+          {_stage_label_value('敌舰等级', data.level)}
+          {_stage_label_value('敌舰经验', data.exp)}
+          {_stage_label_value('BOSS', boss_text)}
+          {_stage_label_value('BOSS等级', data.boss_level)}
+          {_stage_label_value('BOSS经验', data.boss_exp)}
+          {_stage_label_value('油耗上限', data.cost_limit)}
+          <div class="stage-note">*彩蛋掉落暂时不显示</div>
+        </section>
+        <aside class="stage-map">{_image_or_empty(map_image, '关卡地图')}</aside>
+      </div>
       <section class="drops">
         {drop_rows or '<div class="drop-empty">暂无掉落数据</div>'}
       </section>
@@ -874,11 +876,16 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       background-size: cover;
       overflow: hidden;
     }}
+    .stage-top {{
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 20px 20px 0;
+      width: {width}px;
+    }}
     .stage-table {{
-      position: relative;
-      left: 20px;
-      top: 20px;
       width: 690px;
+      flex: 0 0 690px;
       color: white;
       font-size: 24px;
       line-height: 32px;
@@ -916,19 +923,17 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       line-height: 20px;
     }}
     .stage-map {{
-      position: absolute;
-      left: 730px;
-      top: 20px;
       width: 530px;
+      flex: 0 0 530px;
       min-height: 260px;
     }}
     .stage-map img, .stage-map .empty-image {{
       width: 530px;
-      max-height: 360px;
+      height: auto;
       object-fit: contain;
     }}
     .drops {{
-      margin: 40px 0 0 20px;
+      margin: 20px 0 0 20px;
       width: 1240px;
       border-top: 1px solid white;
       color: white;
