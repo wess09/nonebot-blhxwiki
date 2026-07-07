@@ -2316,7 +2316,7 @@ def _ship_equip_special_note(item) -> str:
     text = _ship_equip_special_text(item)
     if not text.strip():
         return ""
-    label = f"{item.recommender}推荐" if item.recommender else "补充说明"
+    label = "推荐"
     return f"""
     <div class="special-note">
       <div class="special-note-label">{_e(label)}</div>
