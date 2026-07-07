@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import locale
 import random
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .config import configs
 from .draw_data import SHIP_CONTAIN_MAP
@@ -33,7 +35,7 @@ def load_active_pools() -> None:
     if not file.exists():
         return
     try:
-        raw = json.loads(file.read_text("utf-8"))
+        raw = json.loads(_read_active_pool_text(file))
     except Exception:
         return
     for item in raw:
@@ -46,6 +48,20 @@ def load_active_pools() -> None:
         )
         if pool.name:
             ACTIVE_SHIP_MAP[pool.name] = pool
+
+
+def _read_active_pool_text(file: Path) -> str:
+    encodings = ["utf-8", "gbk", locale.getpreferredencoding(False)]
+    tried: set[str] = set()
+    for encoding in encodings:
+        if not encoding or encoding.lower() in tried:
+            continue
+        tried.add(encoding.lower())
+        try:
+            return file.read_text(encoding)
+        except UnicodeDecodeError:
+            continue
+    return file.read_text("utf-8", errors="replace")
 
 
 def get_rarity() -> str:

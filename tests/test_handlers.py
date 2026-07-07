@@ -530,10 +530,11 @@ def test_active_pool_loading_and_draw(isolated_configs):
             ],
             ensure_ascii=False,
         ),
-        encoding="utf-8",
+        encoding="gbk",
     )
     load_active_pools()
     assert "活动" in ACTIVE_SHIP_MAP
+    assert "活动" in draw("列表").text
     result = draw("活动")
     assert isinstance(result, BufferImagesData)
 
