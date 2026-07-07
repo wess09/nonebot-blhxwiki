@@ -1131,8 +1131,8 @@ def _help_document() -> HtmlRenderDocument:
       left: 50px;
       top: 142px;
       width: 328px;
-      height: 486px;
-      padding: 24px 22px 20px;
+      height: 462px;
+      padding: 22px 22px 18px;
       border: 1px solid rgba(240,248,255,.72);
       background:
         linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.04)),
@@ -1164,18 +1164,18 @@ def _help_document() -> HtmlRenderDocument:
       font-weight: 700;
     }}
     .console-main {{
-      margin-top: 18px;
-      height: 104px;
+      margin-top: 14px;
+      height: 96px;
       border-top: 1px solid rgba(255,255,255,.65);
       border-bottom: 1px solid rgba(255,255,255,.48);
       color: #fff;
-      font-size: 76px;
-      line-height: 100px;
+      font-size: 72px;
+      line-height: 92px;
       font-weight: 700;
       text-shadow: 0 5px 0 rgba(0,0,0,.42), 0 0 28px rgba(83,215,255,.34);
     }}
     .console-copy {{
-      padding: 12px 0 16px;
+      padding: 10px 0 12px;
       color: rgba(226,246,255,.88);
       font-size: 18px;
       line-height: 26px;
@@ -1187,8 +1187,8 @@ def _help_document() -> HtmlRenderDocument:
       display: grid;
       grid-template-columns: 38px 1fr;
       grid-template-rows: 24px 19px;
-      min-height: 48px;
-      padding: 8px 0 5px;
+      min-height: 44px;
+      padding: 6px 0 4px;
       border-bottom: 1px solid rgba(255,255,255,.18);
     }}
     .quick-routes span {{
@@ -1224,16 +1224,16 @@ def _help_document() -> HtmlRenderDocument:
       position: absolute;
       left: 20px;
       right: 20px;
-      bottom: 18px;
+      bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      height: 54px;
+      height: 48px;
       border-top: 1px solid rgba(255,255,255,.28);
     }}
     .camp-strip img, .camp-strip .empty-image {{
-      width: 52px;
-      height: 50px;
+      width: 48px;
+      height: 46px;
       object-fit: contain;
       opacity: .88;
     }}
@@ -1244,13 +1244,13 @@ def _help_document() -> HtmlRenderDocument:
       width: 818px;
       display: grid;
       grid-template-columns: repeat(2, 400px);
-      gap: 18px 18px;
+      gap: 14px 18px;
       align-items: start;
     }}
     .help-section {{
       position: relative;
       overflow: hidden;
-      min-height: 176px;
+      min-height: 162px;
       border: 1px solid rgba(232,246,255,.76);
       background:
         linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03)),
@@ -1280,23 +1280,23 @@ def _help_document() -> HtmlRenderDocument:
       position: relative;
       display: flex;
       align-items: center;
-      height: 50px;
-      padding: 7px 14px 7px 66px;
+      height: 44px;
+      padding: 6px 14px 6px 62px;
       background:
         linear-gradient(90deg, rgba(0,0,0,.48), rgba(20,72,98,.28), transparent),
         rgba(0,0,0,{ALPHA_127});
       color: #ffffff;
-      font-size: 23px;
-      line-height: 30px;
+      font-size: 22px;
+      line-height: 28px;
       font-weight: 700;
       text-shadow: 0 2px 2px rgba(0,0,0,.6);
     }}
     .section-mark {{
       position: absolute;
       left: 16px;
-      top: 9px;
-      width: 34px;
-      height: 32px;
+      top: 7px;
+      width: 32px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1304,7 +1304,7 @@ def _help_document() -> HtmlRenderDocument:
       background: rgba(246,212,111,.14);
       color: #f8dc77;
       font-size: 18px;
-      line-height: 30px;
+      line-height: 28px;
       font-weight: 700;
       box-shadow: inset 0 0 12px rgba(246,212,111,.08);
       font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
@@ -1315,12 +1315,12 @@ def _help_document() -> HtmlRenderDocument:
       z-index: 1;
       display: flex;
       align-items: center;
-      min-height: 30px;
+      min-height: 28px;
       padding: 0 12px 0 16px;
       border-top: 1px solid rgba(255,255,255,.18);
       background: rgba(8,18,31,.42);
-      font-size: 17px;
-      line-height: 25px;
+      font-size: 16px;
+      line-height: 23px;
     }}
     .help-row:nth-child(odd) {{
       background: rgba(34,78,101,.24);
@@ -1343,22 +1343,22 @@ def _help_document() -> HtmlRenderDocument:
     .help-desc {{
       flex: 0 0 108px;
       min-width: 108px;
-      height: 22px;
+      height: 21px;
       padding: 0 8px;
       border: 1px solid rgba(246,212,111,.5);
       background: rgba(246,212,111,.12);
       color: #f8dc77;
       text-align: right;
       white-space: nowrap;
-      font-size: 15px;
-      line-height: 20px;
+      font-size: 14px;
+      line-height: 19px;
       font-weight: 700;
       font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
     }}
     .help-footer {{
       position: absolute;
       left: 50px;
-      bottom: 30px;
+      bottom: 18px;
       width: 1178px;
       height: 42px;
       display: flex;
