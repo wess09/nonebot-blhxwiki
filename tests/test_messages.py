@@ -15,14 +15,18 @@ from nonebot_plugin_blhxwiki.models import (
     DropItem,
     DropLine,
     DropTable,
+    EquipEfficiencyData,
     EquipAttrData,
     EquipData,
+    EquipIcon,
+    EquipLabelData,
     HelpData,
     ImagesData,
     SearchData,
     ShipAttrData,
     ShipData,
     ShipEquipData,
+    ShipSpecialEquipData,
     SkillData,
     SpecialEquipData,
     StageData,
@@ -78,7 +82,8 @@ def test_local_render_assets_are_embedded_as_data_uri(tmp_path):
     assert url.startswith("data:image/png;base64,")
 
 
-def test_render_html_keeps_legacy_component_coordinates():
+def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.render.configs.wiki.ship_equip_efficiency_on", True)
     ship_html = build_render_document(
         ShipAttrData(
             name="拉菲",
@@ -86,7 +91,13 @@ def test_render_html_keeps_legacy_component_coordinates():
             camp="白鹰",
             type="驱逐",
             naijiu="5260",
+            code="NO.001",
+            time="00:27:00",
             skill=[SkillData("炮术指挥", "https://example.com/skill.png", "提高舰队炮击属性。")],
+            equip_detail=[
+                EquipEfficiencyData("槽位", "装备类型", "效率", "武器数", "预装填数"),
+                EquipEfficiencyData("1", "重巡炮", "125%", "1", "0"),
+            ],
         )
     ).html
     assert "left: 150px;" in ship_html
@@ -109,7 +120,11 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "rgba(50,50,50,0.4980392157)" in ship_html
     assert "color: #ffff00;" in ship_html
     assert "font-family: 'BlhxNumber'" in ship_html
+    assert '<div class="ship-code number-font nowrap">NO.001</div>' in ship_html
+    assert "<td><span class='number-font'>00:27:00</span></td>" in ship_html
     assert '<span class="ship-attr-value number-font nowrap">5260</span>' in ship_html
+    assert "<td style='width:70px'><span class='number-font'>1</span></td>" in ship_html
+    assert "<td style='width:100px'><span class='number-font'>125%</span></td>" in ship_html
 
     equip_html = build_render_document(
         EquipAttrData(
@@ -118,7 +133,7 @@ def test_render_html_keeps_legacy_component_coordinates():
             tag="雷击",
             level=4,
             tno=3,
-            attr="伤害:56x5\n标准射速:26.65s/轮\n强化:+10\n属性:80→100",
+            attr="伤害:56x5\n标准射速:26.65s/轮\n强化:+10\n属性:80→100\n\t描述:射出5枚鱼雷",
         )
     ).html
     assert "left: 224px;" in equip_html
@@ -130,9 +145,11 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "--use-x:26px;--use-y:8px" in equip_html
     assert "width: 52px;" not in equip_html
     assert "height: 40px;" not in equip_html
+    assert '<div class="equip-title numeric-value nowrap">五联装533mm鱼雷</div>' in equip_html
     assert '<span class="equip-value numeric-value">56x5</span>' in equip_html
     assert '<span class="equip-value numeric-value">26.65s/轮</span>' in equip_html
     assert '<span class="equip-value numeric-value">80→100</span>' in equip_html
+    assert "<div class='equip-row equip-desc numeric-value depth-2'>射出5枚鱼雷</div>" in equip_html
 
     device_equip_html = build_render_document(EquipAttrData(type="设备")).html
     assert "background: #0000ff;" in device_equip_html
@@ -165,6 +182,13 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "radial-gradient" not in draw_html
     assert "max-width: 150px;" not in draw_html
     assert "width: max-content;" in draw_html
+    assert '<div class="draw-name numeric-value">0</div>' in draw_html
+
+    help_html = build_render_document(HelpData()).html
+    assert "quick-routes span" in help_html
+    assert '<b class="numeric-value">wiki 533 出处</b>' in help_html
+    assert "section-mark" in help_html
+    assert "help-command numeric-value" in help_html
 
     stage_html = build_render_document(
         StageData(
@@ -185,17 +209,41 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "width: 100px;" in stage_html
     assert "margin-left: 100px;" in stage_html
     assert "grid-template-columns: 100px 1fr;" not in stage_html
+    assert '<div class="stage-title numeric-value">1-1</div>' in stage_html
     assert '<div class="stage-value numeric-value">Lv.1-Lv.3</div>' in stage_html
     assert "drop-item numeric-value" in stage_html
 
-    ship_equip_html = build_render_document(ShipEquipData()).html
+    ship_equip_html = build_render_document(
+        ShipEquipData(
+            equip_lists=[
+                [EquipLabelData("主炮"), EquipLabelData("试作型三联装152mm主炮", ["五联装533mm鱼雷"])],
+                [EquipLabelData("鱼雷"), EquipLabelData("五联装533mm鱼雷", ["五联装533mm鱼雷"])],
+                [EquipLabelData("防空炮"), EquipLabelData("双联装40mm博福斯STAAG")],
+            ],
+            special_equip_list=[
+                ShipSpecialEquipData(
+                    list=[EquipIcon("维修工具", "")],
+                    msg="专属兵装优先。",
+                    recommender="伊莉丝",
+                )
+            ],
+        )
+    ).html
     assert "width: 2170px;" in ship_equip_html
+    assert "height: 226px;" in ship_equip_html
     assert "position: relative;" in ship_equip_html
-    assert "top: 40px;" in ship_equip_html
+    assert "试作型三联装152mm主炮" in ship_equip_html
+    assert "维修工具" in ship_equip_html
+    assert "专属兵装优先。" in ship_equip_html
     assert "left: var(--x);" in ship_equip_html
     assert "right: var(--pic-right);" in ship_equip_html
-    assert "left: 1870px;" in ship_equip_html
-    assert "margin-left: 100px;" in ship_equip_html
+    assert "background: white;" in ship_equip_html
+    assert "INFO" not in ship_equip_html
+    assert "技能" not in ship_equip_html
+    assert "EQUIPMENT SETUP" not in ship_equip_html
+    assert "ship-avatar" not in ship_equip_html
+    assert "recommend-panel" not in ship_equip_html
+    assert "slot-grid" not in ship_equip_html
     assert "max-width: 230px;" not in ship_equip_html
 
 

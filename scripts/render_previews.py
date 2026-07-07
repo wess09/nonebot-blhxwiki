@@ -188,22 +188,40 @@ async def main() -> None:
         equip_lists=[
             [
                 EquipLabelData("主炮", bg_color="#cccccc", font_color="#000000"),
-                EquipLabelData("试作型三联装152mm主炮", bg_color="#f9f593", font_color="#000000"),
-                EquipLabelData("双联装127mm高平两用炮", bg_color="#ae90ef", font_color="#000000"),
+                EquipLabelData("破格最强，限1", ["试作型三联装152mm主炮"], bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("对重最强，打弹幕最强", ["127mm单装两用炮"], bg_color="#ae90ef", font_color="#000000"),
+                EquipLabelData("萌新强力炮", ["127mm单装炮"], bg_color="#dddddd", font_color="#000000"),
             ],
             [
                 EquipLabelData("鱼雷", bg_color="#cccccc", font_color="#000000"),
-                EquipLabelData("五联装533mm鱼雷", bg_color="#f9f593", font_color="#000000"),
-                EquipLabelData("四联装610mm鱼雷", bg_color="#ae90ef", font_color="#000000"),
+                EquipLabelData("泛用散射最强", ["五联装533mm鱼雷"], bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("泛用散射次强", ["四联装610mm鱼雷"], bg_color="#ae90ef", font_color="#000000"),
+                EquipLabelData("手操雷不列出", ["四联装533mm磁性鱼雷"], bg_color="#dddddd", font_color="#000000"),
             ],
             [
                 EquipLabelData("防空炮", bg_color="#cccccc", font_color="#000000"),
-                EquipLabelData("双联装40mm博福斯STAAG", bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("泛用最强防空炮", ["六联装40mm博福斯对空机炮"], bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("泛用普通金防空炮", ["四联40mm博福斯对空机炮"], bg_color="#ae90ef", font_color="#000000"),
+            ],
+            [
+                EquipLabelData("设备", bg_color="#cccccc", font_color="#000000"),
+                EquipLabelData("活动限1大维修", ["维修工具"], bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("泛用必备，至少一个", ["高性能舵机"], bg_color="#ae90ef", font_color="#000000"),
+                EquipLabelData("无以上需求，才带维修等血装", ["SG雷达"], bg_color="#dddddd", font_color="#ff0000"),
+            ],
+            [
+                EquipLabelData("设备", bg_color="#cccccc", font_color="#000000"),
+                EquipLabelData("需反潜时必带", ["刺猬弹"], bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("有点燃时必带", ["维修工具"], bg_color="#ae90ef", font_color="#000000"),
+                EquipLabelData("或其他任意500+血装", ["液压舵机"], bg_color="#dddddd", font_color="#000000"),
+            ],
+            [
+                EquipLabelData("特殊兵装", bg_color="#cccccc", font_color="#000000"),
             ],
         ],
         special_equip_list=[
             ShipSpecialEquipData(
-                list=[EquipIcon("维修工具", ""), EquipIcon("高性能舵机", "")],
+                list=[EquipIcon("维修工具", "维修工具"), EquipIcon("高性能舵机", "高性能舵机")],
                 msg="拉菲专属兵装优先，缺少时使用通用生存装过渡。",
                 recommender="伊莉丝",
             )

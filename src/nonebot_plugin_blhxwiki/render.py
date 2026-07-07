@@ -232,7 +232,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
       <div class="type-icon">{_image_or_empty(type_icon, data.type)}</div>
       <div class="ship-name nowrap">{_e(data.name or '舰船属性')}</div>
-      <div class="ship-code nowrap">{_e(data.code)}</div>
+      <div class="ship-code number-font nowrap">{_e(data.code)}</div>
       <section class="ship-side">
         <section class="ship-panel">
           <div class="attr-grid">{attr_cells}</div>
@@ -241,7 +241,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
         <table class="ship-source">
           <tr>
             <th>建造时间</th>
-            <td>{_e(data.time or '无')}</td>
+            <td>{_number_text(data.time or '无')}</td>
           </tr>
           <tr>
             <th>其他途径</th>
@@ -405,13 +405,6 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       color: #ffff00;
       margin-left: 5px;
     }}
-    .equip-efficiency td:nth-child(1),
-    .equip-efficiency td:nth-child(3),
-    .equip-efficiency td:nth-child(4),
-    .equip-efficiency td:nth-child(5) {{
-      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
-      font-variant-numeric: tabular-nums;
-    }}
     .skills {{
       margin-top: 10px;
     }}
@@ -553,7 +546,7 @@ def _equip_common_document(
     tag_color = "#ff0000" if owner_text else f"rgba(100,100,100,{ALPHA_200})"
     body = f"""
     <main class="equip-card">
-      <div class="equip-title nowrap">{_e(title)}</div>
+      <div class="equip-title{_number_class(title)} nowrap">{_e(title)}</div>
       <div class="level-bg">{_image_or_empty(level_bg, f'Lv{level}')}</div>
       <div class="equip-icon">{_image_or_empty(resolved_pic, title)}</div>
       <div class="t-icon">{_image_or_empty(t_icon, f'T{tno}')}</div>
@@ -586,6 +579,10 @@ def _equip_common_document(
       font-size: 30px;
       line-height: 37px;
       background: rgba(0,0,0,{ALPHA_127});
+    }}
+    .equip-title.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .level-bg {{
       position: relative;
@@ -705,6 +702,10 @@ def _equip_common_document(
       text-align: left;
       white-space: normal;
     }}
+    .equip-desc.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }}
     .use-grid {{
       position: relative;
       z-index: 2;
@@ -762,6 +763,8 @@ def _equip_common_document(
       text-align: center;
       z-index: 2;
       background-size: 100% 100%;
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .slot-main {{
       background: #d64141;
@@ -843,6 +846,10 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
       text-align: center;
       white-space: nowrap;
     }}
+    .draw-name.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }}
     """
     return HtmlRenderDocument(_page("模拟建造结果", body, css, width, height), width, height)
 
@@ -919,7 +926,7 @@ def _help_document() -> HtmlRenderDocument:
         <div class="console-copy">舰船 / 装备 / 关卡 / 建造 / 榜单</div>
         <div class="quick-routes">
           <div><span>01</span><b>wiki 拉菲</b><em>舰船属性</em></div>
-          <div><span>02</span><b>wiki 533 出处</b><em>装备来源</em></div>
+          <div><span>02</span><b class="numeric-value">wiki 533 出处</b><em>装备来源</em></div>
           <div><span>03</span><b>wiki 大建 轻池</b><em>模拟建造</em></div>
         </div>
         <div class="camp-strip">
@@ -1137,6 +1144,8 @@ def _help_document() -> HtmlRenderDocument:
       font-size: 18px;
       line-height: 38px;
       font-weight: 700;
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .quick-routes b {{
       min-width: 0;
@@ -1147,6 +1156,10 @@ def _help_document() -> HtmlRenderDocument:
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }}
+    .quick-routes b.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .quick-routes em {{
       color: rgba(207,238,250,.78);
@@ -1241,6 +1254,8 @@ def _help_document() -> HtmlRenderDocument:
       line-height: 30px;
       font-weight: 700;
       box-shadow: inset 0 0 12px rgba(246,212,111,.08);
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .help-row {{
       position: relative;
@@ -1267,6 +1282,10 @@ def _help_document() -> HtmlRenderDocument:
       text-overflow: ellipsis;
       font-weight: 700;
       text-shadow: 0 1px 2px rgba(0,0,0,.58);
+    }}
+    .help-command.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .help-desc {{
       flex: 0 0 108px;
@@ -1308,7 +1327,7 @@ def _help_document() -> HtmlRenderDocument:
 def _help_section(index: int, title: str, rows: list[tuple[str, str]]) -> str:
     rendered_rows = "".join(
         "<div class='help-row'>"
-        f"<div class='help-command'>{_e(command)}</div>"
+        f"<div class='help-command{_number_class(command)}'>{_e(command)}</div>"
         f"<div class='help-desc'>{_e(desc)}</div>"
         "</div>"
         for command, desc in rows
@@ -1336,7 +1355,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
     <main class="stage-card">
       <div class="stage-top">
         <section class="stage-table">
-          <div class="stage-title">{_e(data.name or '关卡信息')}</div>
+          <div class="stage-title{_number_class(data.name)}">{_e(data.name or '关卡信息')}</div>
           {_stage_label_value('旗舰刷新', data.times_min)}
           {_stage_label_value('敌舰等级', data.level)}
           {_stage_label_value('敌舰经验', data.exp)}
@@ -1386,6 +1405,10 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       font-size: 40px;
       line-height: 50px;
       font-weight: 400;
+    }}
+    .stage-title.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .stage-row {{
       position: relative;
@@ -1775,7 +1798,7 @@ def _ship_from_rows(data: ShipAttrData) -> str:
                 rows.append(part)
     if not rows:
         rows.append("无")
-    return "<br>".join(_e(row) for row in rows)
+    return "<br>".join(_number_text(row) for row in rows)
 
 
 def _ship_equip_efficiency_table(data: ShipAttrData) -> str:
@@ -1785,11 +1808,11 @@ def _ship_equip_efficiency_table(data: ShipAttrData) -> str:
     for item in data.equip_detail[:4]:
         rows.append(
             "<tr>"
-            f"<td style='width:70px'>{_e(item.index)}</td>"
-            f"<td style='width:200px'>{_e(item.name)}</td>"
-            f"<td style='width:100px'>{_e(item.efficiency)}</td>"
-            f"<td style='width:100px'>{_e(item.count)}</td>"
-            f"<td style='width:100px'>{_e(item.prefill_count)}</td>"
+            f"<td style='width:70px'>{_number_text(item.index)}</td>"
+            f"<td style='width:200px'>{_number_text(item.name)}</td>"
+            f"<td style='width:100px'>{_number_text(item.efficiency)}</td>"
+            f"<td style='width:100px'>{_number_text(item.count)}</td>"
+            f"<td style='width:100px'>{_number_text(item.prefill_count)}</td>"
             "</tr>"
         )
     return "<table class='equip-efficiency'>" + "".join(rows) + "</table>"
@@ -1830,7 +1853,7 @@ def _equip_name_candidates(name: str) -> list[str]:
 
 def _equip_attr_row(label: str, value: str, depth: int, is_desc: bool) -> str:
     if is_desc:
-        return f"<div class='equip-row equip-desc depth-{depth}'>{_e(value)}</div>"
+        return f"<div class='equip-row equip-desc{_number_class(value)} depth-{depth}'>{_e(value)}</div>"
     return f"""
     <div class="equip-row depth-{depth}">
       <span class="equip-label">{_e(label)}</span>
@@ -1860,10 +1883,11 @@ def _draw_item(index: int, item: DrawResultItem) -> str:
     pic = _draw_pic(item)
     x = 50 + 130 * index if index < 5 else 180 + 130 * (index - 5)
     y = 50 if index < 5 else 200
+    name_class = "draw-name numeric-value" if _has_number(item.name) else "draw-name"
     return f"""
     <div class="draw-item" style="--rarity:{color};--x:{x}px;--y:{y}px">
       <div class="draw-icon">{_image_or_empty(pic, '?')}</div>
-      <div class="draw-name">{_e(item.name)}</div>
+      <div class="{name_class}">{_e(item.name)}</div>
     </div>
     """
 
@@ -1917,15 +1941,27 @@ def _ship_equip_column(x: int, items: list[EquipLabelData]) -> str:
 
 def _ship_equip_label(item: EquipLabelData, *, header: bool) -> str:
     pics = "".join(
-        f"<img src='{_image_url(pic)}' alt='' style='--pic-right:{3 + index * 43}px'>"
+        f"<img src='{_ship_equip_pic_url(pic)}' alt='' style='--pic-right:{3 + index * 43}px'>"
         for index, pic in enumerate(item.pics)
-        if _image_url(pic)
+        if _ship_equip_pic_url(pic)
     )
+    text = _number_text(item.text)
     return (
         f"<div class='equip-label {'header' if header else ''}' "
         f"style='--bg:{_e(item.bg_color)};--font:{_e(item.font_color)}'>"
-        f"<span>{_e(item.text)}</span>{pics}</div>"
+        f"<span>{text}</span>{pics}</div>"
     )
+
+
+def _ship_equip_pic_url(pic: str) -> str:
+    direct = _image_url(pic)
+    if direct and (
+        direct != pic
+        or pic.startswith(("http://", "https://", "data:", "file://", "/", "//"))
+        or Path(pic).exists()
+    ):
+        return direct
+    return _equip_image_url(pic, "")
 
 
 def _ship_special_equip_height(item) -> int:
@@ -1938,8 +1974,8 @@ def _ship_special_equip_height(item) -> int:
 def _ship_special_equip(item) -> str:
     icons = "".join(
         "<span class='special-icon'>"
-        f"{_image_or_empty(_equip_image_url(icon.name, icon.url), icon.name)}"
-        f"<span>{_e(icon.name)}</span>"
+        f"{_image_or_empty(_ship_equip_pic_url(icon.url) or _equip_image_url(icon.name, icon.url), icon.name)}"
+        f"<span>{_number_text(icon.name)}</span>"
         "</span>"
         for icon in item.list
     )
@@ -1952,7 +1988,7 @@ def _ship_special_equip(item) -> str:
       </div>
       <div class="special-reason">
         <div>推荐理由</div>
-        <div class="reason-text">{_e(item.msg)}</div>
+        <div class="reason-text">{_number_text(item.msg)}</div>
       </div>
     </div>
     """
@@ -2007,6 +2043,17 @@ def _first_existing_path(*paths: Path) -> Path:
 
 def _has_number(value: object) -> bool:
     return bool(re.search(r"\d", str(value)))
+
+
+def _number_class(value: object) -> str:
+    return " numeric-value" if _has_number(value) else ""
+
+
+def _number_text(value: object) -> str:
+    text = _e(value)
+    if not _has_number(value):
+        return text
+    return f"<span class='number-font'>{text}</span>"
 
 
 def _css_url(url: str) -> str:
