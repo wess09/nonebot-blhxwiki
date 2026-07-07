@@ -10,3 +10,4 @@ data/
 cache/
 *.egg-info/
 uv.lock
+*.pt
