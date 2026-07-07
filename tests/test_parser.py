@@ -155,6 +155,22 @@ async def test_parse_ship_subcommands():
     from_data = await parse_wiki_page(base, ["wiki", "拉菲", "出处"])
     assert isinstance(from_data, ShipData)
     assert "2-1" in from_data.normal_from
+    retrofit_html = (
+        base
+        + """
+        <h2><span id="改造详情"></span></h2>
+        <div>
+          <table></table>
+          <table><tr><td>最终需求 舰娘等级85</td></tr></table>
+        </div>
+        """
+    )
+    update = await parse_wiki_page(retrofit_html, ["wiki", "拉菲", "改造"])
+    assert isinstance(update, TextData)
+    assert update.text == "改造最终需求 舰娘等级85"
+    no_update = await parse_wiki_page(base, ["wiki", "拉菲", "改"])
+    assert isinstance(no_update, TextData)
+    assert no_update.text == "还没有改造呢~"
     skins = await parse_wiki_page(base, ["wiki", "拉菲", "皮肤"])
     assert isinstance(skins, ImagesData)
     assert skins.images == ["skin1.png", "skin2.png"]

@@ -106,6 +106,8 @@ def parse_ship(doc: BeautifulSoup, command_list: list[str]) -> Data:
         return ShipAttrData().parse(doc, command_list)
     if action in configs.command.from_:
         return ShipData().parse(doc, command_list)
+    if action in configs.command.update:
+        return TextData(text=parse_ship_update(doc))
     if action in configs.command.dress:
         return ImagesData().parse(doc, command_list)
     if action in configs.command.dress_large:
