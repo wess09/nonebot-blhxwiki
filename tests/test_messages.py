@@ -120,6 +120,8 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
     assert "rgba(50,50,50,0.4980392157)" in ship_html
     assert "color: #ffff00;" in ship_html
     assert "font-family: 'BlhxNumber'" in ship_html
+    assert "font-family: 'BlhxTitle'" in ship_html
+    assert '<div class="ship-name title-font nowrap">拉菲</div>' in ship_html
     assert '<div class="ship-code number-font nowrap">NO.001</div>' in ship_html
     assert "<td><span class='number-font'>00:27:00</span></td>" in ship_html
     assert '<span class="ship-attr-value number-font nowrap">5260</span>' in ship_html
@@ -145,7 +147,8 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
     assert "--use-x:26px;--use-y:8px" in equip_html
     assert "width: 52px;" not in equip_html
     assert "height: 40px;" not in equip_html
-    assert '<div class="equip-title numeric-value nowrap">五联装533mm鱼雷</div>' in equip_html
+    assert '<div class="equip-title title-font numeric-value nowrap">五联装533mm鱼雷</div>' in equip_html
+    assert ".equip-title.numeric-value" in equip_html
     assert '<span class="equip-value numeric-value">56x5</span>' in equip_html
     assert '<span class="equip-value numeric-value">26.65s/轮</span>' in equip_html
     assert '<span class="equip-value numeric-value">80→100</span>' in equip_html
@@ -187,6 +190,8 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
     help_html = build_render_document(HelpData()).html
     assert "quick-routes span" in help_html
     assert '<b class="numeric-value">wiki 533 出处</b>' in help_html
+    assert '<div class="help-title title-font">碧蓝航线 Wiki</div>' in help_html
+    assert '<div class="console-title title-font">舰队资料查询终端</div>' in help_html
     assert "section-mark" in help_html
     assert "help-command numeric-value" in help_html
 
@@ -209,7 +214,7 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
     assert "width: 100px;" in stage_html
     assert "margin-left: 100px;" in stage_html
     assert "grid-template-columns: 100px 1fr;" not in stage_html
-    assert '<div class="stage-title numeric-value">1-1</div>' in stage_html
+    assert '<div class="stage-title title-font numeric-value">1-1</div>' in stage_html
     assert '<div class="stage-value numeric-value">Lv.1-Lv.3</div>' in stage_html
     assert "drop-item numeric-value" in stage_html
 
@@ -245,6 +250,8 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
     assert "recommend-icon-cell" in ship_equip_html
     assert "专属兵装优先。" in ship_equip_html
     assert "EQUIPMENT SETUP" in ship_equip_html
+    assert '<div class="cn-title title-font">装备栏</div>' in ship_equip_html
+    assert '<span class="title-font">推荐方案</span>' in ship_equip_html
     assert "ship-avatar" in ship_equip_html
     assert "recommend-panel" in ship_equip_html
     assert "slot-grid" in ship_equip_html

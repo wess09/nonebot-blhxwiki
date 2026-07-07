@@ -163,6 +163,9 @@ def _base_css() -> str:
     number_font = _file_url(
         _first_existing_path(project_root / "number.ttf", Path.cwd() / "number.ttf")
     )
+    title_font = _file_url(
+        _first_existing_path(project_root / "FZCYSK.ttf", Path.cwd() / "FZCYSK.ttf")
+    )
     source_font_face = (
         "@font-face { font-family: 'SourceHan'; src: url('" + source_font + "'); }"
         if source_font
@@ -173,9 +176,15 @@ def _base_css() -> str:
         if number_font
         else ""
     )
+    title_font_face = (
+        "@font-face { font-family: 'BlhxTitle'; src: url('" + title_font + "'); }"
+        if title_font
+        else ""
+    )
     return f"""
     {source_font_face}
     {number_font_face}
+    {title_font_face}
     * {{
       box-sizing: border-box;
     }}
@@ -210,6 +219,10 @@ def _base_css() -> str:
       font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
       font-variant-numeric: tabular-nums;
     }}
+    .title-font {{
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-weight: 700;
+    }}
     """
 
 
@@ -238,7 +251,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       <div class="camp-icon">{_image_or_empty(camp_icon, camp)}</div>
       <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
       <div class="type-icon">{_image_or_empty(type_icon, data.type)}</div>
-      <div class="ship-name nowrap">{_e(data.name or '舰船属性')}</div>
+      <div class="ship-name title-font nowrap">{_e(data.name or '舰船属性')}</div>
       <div class="ship-code number-font nowrap">{_e(data.code)}</div>
       <section class="ship-side">
         <section class="ship-panel">
@@ -466,6 +479,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       width: 100px;
       font-weight: normal;
       color: white;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
     }}
     .ship-source th, .ship-source td, .equip-efficiency td {{
       border: 1px solid white;
@@ -553,7 +567,7 @@ def _equip_common_document(
     tag_color = "#ff0000" if owner_text else f"rgba(100,100,100,{ALPHA_200})"
     body = f"""
     <main class="equip-card">
-      <div class="equip-title{_number_class(title)} nowrap">{_e(title)}</div>
+      <div class="equip-title title-font{_number_class(title)} nowrap">{_e(title)}</div>
       <div class="level-bg">{_image_or_empty(level_bg, f'Lv{level}')}</div>
       <div class="equip-icon">{_image_or_empty(resolved_pic, title)}</div>
       <div class="t-icon">{_image_or_empty(t_icon, f'T{tno}')}</div>
@@ -651,6 +665,8 @@ def _equip_common_document(
       font-size: 20px;
       line-height: 24px;
       color: white;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-weight: 700;
     }}
     .equip-type {{
       top: {level_bottom - 80}px;
@@ -922,14 +938,14 @@ def _help_document() -> HtmlRenderDocument:
       <div class="camp-watermark">{_image_or_empty(eagle, '白鹰')}</div>
       <header class="help-header">
         <div class="header-emblem">{_image_or_empty(eagle, '碧蓝航线')}</div>
-        <div class="help-title">碧蓝航线 Wiki</div>
+        <div class="help-title title-font">碧蓝航线 Wiki</div>
         <div class="help-subtitle">NoneBot2 指令速查</div>
-        <div class="help-badge">COMMAND</div>
+        <div class="help-badge title-font">COMMAND</div>
       </header>
       <aside class="help-console">
         <div class="console-label">COMMAND DECK</div>
-        <div class="console-title">舰队资料查询终端</div>
-        <div class="console-main">wiki</div>
+        <div class="console-title title-font">舰队资料查询终端</div>
+        <div class="console-main title-font">wiki</div>
         <div class="console-copy">舰船 / 装备 / 关卡 / 建造 / 榜单</div>
         <div class="quick-routes">
           <div><span>01</span><b>wiki 拉菲</b><em>舰船属性</em></div>
@@ -1109,6 +1125,7 @@ def _help_document() -> HtmlRenderDocument:
       font-size: 15px;
       line-height: 20px;
       font-weight: 700;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
     }}
     .console-title {{
       margin-top: 2px;
@@ -1307,6 +1324,7 @@ def _help_document() -> HtmlRenderDocument:
       font-size: 16px;
       line-height: 22px;
       font-weight: 700;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
     }}
     .help-footer {{
       position: absolute;
@@ -1343,7 +1361,7 @@ def _help_section(index: int, title: str, rows: list[tuple[str, str]]) -> str:
     <section class="help-section">
       <div class="help-section-title">
         <div class="section-mark">0{index}</div>
-        <span>{_e(title)}</span>
+        <span class="title-font">{_e(title)}</span>
       </div>
       {rendered_rows}
     </section>
@@ -1362,7 +1380,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
     <main class="stage-card">
       <div class="stage-top">
         <section class="stage-table">
-          <div class="stage-title{_number_class(data.name)}">{_e(data.name or '关卡信息')}</div>
+          <div class="stage-title title-font{_number_class(data.name)}">{_e(data.name or '关卡信息')}</div>
           {_stage_label_value('旗舰刷新', data.times_min)}
           {_stage_label_value('敌舰等级', data.level)}
           {_stage_label_value('敌舰经验', data.exp)}
@@ -1432,6 +1450,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       justify-content: center;
       width: 150px;
       height: 100%;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
     }}
     .stage-value {{
       min-height: 39px;
@@ -1480,6 +1499,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       width: 100px;
       height: 100%;
       min-height: 50px;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
     }}
     .drop-items {{
       margin-left: 100px;
@@ -1549,7 +1569,7 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
         </div>
         <div class="header-title">
           <div class="english-title">EQUIPMENT SETUP</div>
-          <div class="cn-title">装备栏</div>
+          <div class="cn-title title-font">装备栏</div>
         </div>
         <div class="ship-name"><span>SELECTED</span>{_e(_ship_equip_ship_name(data))}</div>
       </header>
@@ -1560,7 +1580,7 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
         </section>
         <section class="recommend-panel">
           <div class="panel-title">
-            <span>推荐方案</span>
+            <span class="title-font">推荐方案</span>
             <span>PVE RECOMMENDATION</span>
           </div>
           <div class="recommend-grid">{recommendations_html}</div>
@@ -1740,6 +1760,7 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       font-size: 12px;
       line-height: 24px;
       font-weight: 700;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
       text-align: center;
       background: rgba(0,0,0,{ALPHA_127});
       border-right: 1px solid rgba(255,255,255,.66);
@@ -1972,6 +1993,7 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
     .special-note-label {{
       color: #ffff00;
       font-weight: 700;
+      font-family: 'BlhxTitle', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
       text-align: right;
     }}
     .special-note-text {{
@@ -2214,7 +2236,7 @@ def _ship_equip_slot(slot: ShipEquipSlot) -> str:
     caption = _number_text(first.text) if first else " "
     return f"""
     <article class="equip-slot {rarity_class}">
-      <div class="slot-head">{_e(slot.title)}</div>
+      <div class="slot-head title-font">{_e(slot.title)}</div>
       <div class="slot-body">
         <div class="slot-icon-strip">{icons}</div>
         <div class="slot-caption">{caption}</div>
@@ -2245,7 +2267,7 @@ def _ship_equip_recommendation_column(title: str, items: list[EquipLabelData]) -
         rendered = "<div class='recommend-empty'> </div>"
     return f"""
     <article class="recommend-column">
-      <div class="recommend-title">{_e(title)}</div>
+      <div class="recommend-title title-font">{_e(title)}</div>
       <div class="recommend-list">{rendered}</div>
     </article>
     """
