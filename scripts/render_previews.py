@@ -188,7 +188,7 @@ async def main() -> None:
         equip_lists=[
             [
                 EquipLabelData("主炮", bg_color="#cccccc", font_color="#000000"),
-                EquipLabelData("破格最强，限1", ["试作型三联装152mm主炮"], bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("破格最强，限1", ["138.6mm单装炮Mle1929"], bg_color="#f9f593", font_color="#000000"),
                 EquipLabelData("对重最强，打弹幕最强", ["127mm单装两用炮"], bg_color="#ae90ef", font_color="#000000"),
                 EquipLabelData("萌新强力炮", ["127mm单装炮"], bg_color="#dddddd", font_color="#000000"),
             ],

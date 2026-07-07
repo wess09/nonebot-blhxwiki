@@ -81,6 +81,13 @@ class ShipArtPlacement:
     fallback: bool = False
 
 
+@dataclass(frozen=True)
+class ShipEquipSlot:
+    index: int
+    title: str
+    items: tuple[EquipLabelData, ...]
+
+
 def build_render_document(data: Data) -> HtmlRenderDocument:
     if isinstance(data, ShipAttrData):
         return _ship_attr_document(data)
@@ -1515,25 +1522,43 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
 
 
 def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
-    width = 6 * 350 + 7 * 10
-    columns_with_x: list[tuple[int, list[EquipLabelData]]] = []
-    box_x = 10
-    normal_end = 40
-    for items in data.equip_lists:
-        if not items:
-            continue
-        columns_with_x.append((box_x, items))
-        normal_end = max(normal_end, 40 + 50 * len(items))
-        box_x += 360
-    special_height = sum(_ship_special_equip_height(item) for item in data.special_equip_list)
-    height = max(120, normal_end + 10, normal_end + special_height)
-    columns = "".join(_ship_equip_column(x, items) for x, items in columns_with_x)
-    specials = "".join(_ship_special_equip(item) for item in data.special_equip_list)
+    width = 1280
+    slots = _ship_equip_slots(data)
+    recommendations = _ship_equip_recommendations(data, slots)
+    height = _ship_equip_document_height(recommendations, data.special_equip_list)
+    avatar = _ship_equip_avatar_url(data)
+    slots_html = "".join(_ship_equip_slot(slot) for slot in slots)
+    recommendations_html = "".join(
+        _ship_equip_recommendation_column(title, items) for title, items in recommendations
+    )
+    notes = "".join(_ship_equip_special_note(item) for item in data.special_equip_list)
     body = f"""
-    <main class="ship-equip-card">
-      <div class="ship-equip-title">萌新可以不看文字，直接按表中顺序，以此寻找有的装备，就可以随便用。另外，除设备外灰色背景代表下半段装备比上半部分低一档，每半段装备差距不大</div>
-      {columns}
-      <section class="specials">{specials}</section>
+    <main class="ship-equip-card" style="height:{height}px">
+      <div class="scene-bg"></div>
+      <aside class="ship-sidebar">
+        <div class="ship-avatar">{_image_or_empty(avatar, _ship_equip_ship_name(data))}</div>
+        <div class="side-tab active">装备</div>
+      </aside>
+      <section class="equip-content">
+        <header class="equip-header">
+          <div>
+            <div class="english-title">EQUIPMENT SETUP</div>
+            <div class="cn-title">装备栏</div>
+          </div>
+          <div class="ship-name">{_e(_ship_equip_ship_name(data))}</div>
+        </header>
+        <section class="slot-panel">
+          <div class="slot-grid">{slots_html}</div>
+        </section>
+        <section class="recommend-panel">
+          <div class="panel-title">
+            <span>推荐方案</span>
+            <span>PVE RECOMMENDATION</span>
+          </div>
+          <div class="recommend-grid">{recommendations_html}</div>
+          <div class="special-notes">{notes}</div>
+        </section>
+      </section>
     </main>
     """
     css = f"""
@@ -1542,108 +1567,313 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       width: {width}px;
       height: {height}px;
       padding: 0;
-      background: white;
-      color: black;
+      color: #f5fbff;
       overflow: hidden;
+      background:
+        linear-gradient(135deg, #102030 0%, #1a3140 35%, #ebf4f9 36%, #d8e7ef 100%);
     }}
-    .ship-equip-title {{
-      margin: 10px 0 0 10px;
-      height: 30px;
-      font-size: 20px;
-      line-height: 25px;
-      color: black;
-    }}
-    .equip-column {{
+    .scene-bg {{
       position: absolute;
-      left: var(--x);
-      top: 40px;
-      width: 350px;
+      inset: 0;
+      background:
+        linear-gradient(115deg, rgba(11,39,59,.95) 0 31%, transparent 31.2%),
+        linear-gradient(115deg, transparent 0 58%, rgba(255,255,255,.22) 58.2% 62%, transparent 62.2%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 54px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 54px);
     }}
-    .equip-label {{
+    .ship-sidebar {{
       position: relative;
-      width: 350px;
-      height: 50px;
-      overflow: hidden;
-      font-size: 20px;
-      line-height: 30px;
-      color: var(--font);
-      background: var(--bg);
+      z-index: 1;
+      float: left;
+      width: 168px;
+      min-height: {height}px;
+      padding: 34px 18px 0 24px;
+      background:
+        linear-gradient(180deg, rgba(5,24,39,.92), rgba(7,37,59,.76)),
+        linear-gradient(90deg, rgba(0,0,0,.4), transparent);
+      border-right: 2px solid rgba(125,218,255,.52);
     }}
-    .equip-label.header {{
+    .ship-avatar {{
+      width: 114px;
+      height: 114px;
+      margin: 0 auto 42px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding-top: 0;
-      text-align: center;
+      overflow: hidden;
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, #eefbff, #8ed8f5);
+      border: 4px solid rgba(230,250,255,.95);
+      box-shadow: 0 0 0 4px rgba(33,133,171,.48), 0 12px 28px rgba(0,0,0,.36);
     }}
-    .equip-label:not(.header) {{
-      padding-top: 10px;
-    }}
-    .equip-label span {{
-      display: inline-block;
-      padding-left: 0;
-      white-space: nowrap;
-    }}
-    .equip-label img {{
-      position: absolute;
-      right: var(--pic-right);
-      top: 5px;
-      width: 40px;
-      height: 40px;
+    .ship-avatar img, .ship-avatar .empty-image {{
+      width: 160px;
+      height: 160px;
       object-fit: contain;
+      transform: rotate(-45deg);
+      background: rgba(255,255,255,.12);
     }}
-    .specials {{
-      position: absolute;
-      left: 0;
-      top: {normal_end}px;
-      width: {width}px;
+    .side-tab {{
+      height: 56px;
+      margin: 0 0 14px;
+      padding-left: 22px;
+      display: flex;
+      align-items: center;
+      font-size: 25px;
+      font-weight: 700;
+      color: #11384f;
+      background: linear-gradient(90deg, #f8fcff, #b9eafb);
+      border-left: 6px solid #35bced;
+      box-shadow: 8px 9px 0 rgba(0,0,0,.22);
     }}
-    .special-row {{
-      margin: 8px 10px 0;
-      border-top: 1px solid #333;
-      color: black;
-      font-size: 20px;
-      line-height: 24px;
-      padding-top: 2px;
-    }}
-    .special-head, .special-reason {{
+    .equip-content {{
       position: relative;
-      min-height: 42px;
+      z-index: 1;
+      margin-left: 168px;
+      min-height: {height}px;
+      padding: 28px 28px 30px 34px;
     }}
-    .special-head > div:first-child,
-    .special-reason > div:first-child {{
-      position: absolute;
-      left: 0;
-      top: 10px;
+    .equip-header {{
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: linear-gradient(90deg, rgba(11,56,82,.95), rgba(35,112,142,.84));
+      border-left: 8px solid #76ddff;
+      border-bottom: 3px solid rgba(255,255,255,.8);
+      box-shadow: 0 12px 22px rgba(0,0,0,.24);
     }}
-    .special-head > div:last-child {{
-      position: absolute;
-      left: 1870px;
-      top: 10px;
+    .english-title {{
+      color: rgba(255,255,255,.58);
+      font-size: 15px;
+      line-height: 17px;
+      font-weight: 700;
     }}
-    .special-icons {{
-      margin-left: 100px;
-      max-width: 1770px;
+    .cn-title {{
+      color: #ffffff;
+      font-size: 34px;
+      line-height: 38px;
+      font-weight: 800;
+    }}
+    .ship-name {{
+      min-width: 160px;
+      padding: 6px 18px;
+      color: #135574;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 800;
+      background: linear-gradient(180deg, #ffffff, #bdebf9);
+      border: 2px solid rgba(255,255,255,.92);
+      box-shadow: 6px 6px 0 rgba(0,0,0,.2);
+    }}
+    .slot-panel, .recommend-panel {{
+      margin-top: 18px;
+      background: rgba(238,247,252,.92);
+      border: 2px solid rgba(255,255,255,.92);
+      box-shadow: 0 12px 22px rgba(0,0,0,.2);
+    }}
+    .slot-panel {{
+      padding: 18px 20px;
+    }}
+    .slot-grid {{
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }}
+    .equip-slot {{
+      min-height: 170px;
+      background: linear-gradient(180deg, #fafdff, #d7eaf2);
+      border: 2px solid #8db8ca;
+      color: #174159;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.68);
+    }}
+    .slot-head {{
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #1c789f, #55b9d5);
+    }}
+    .slot-body {{
+      min-height: 128px;
+      padding: 10px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }}
+    .slot-icon-strip {{
+      min-height: 64px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      min-height: 42px;
+      justify-content: center;
+      gap: 5px;
     }}
-    .special-icon {{
-      display: inline-flex;
+    .slot-icon {{
+      width: 62px;
+      height: 62px;
+      display: flex;
       align-items: center;
-      margin-right: 3px;
-      white-space: nowrap;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(255,255,255,.94), rgba(190,229,241,.72));
+      border: 2px solid #6aa8c0;
+      box-shadow: 0 3px 0 rgba(0,0,0,.16);
     }}
-    .special-icon img, .special-icon .empty-image {{
-      width: 40px;
-      height: 40px;
-      margin-right: 3px;
+    .slot-icon img, .slot-icon .empty-image {{
+      width: 56px;
+      height: 56px;
       object-fit: contain;
+      color: #174159;
+      font-size: 12px;
+      line-height: 14px;
+      text-align: center;
     }}
-    .reason-text {{
-      margin-left: 100px;
-      width: 1970px;
+    .slot-empty {{
+      color: rgba(23,65,89,.58);
+      font-size: 16px;
+    }}
+    .slot-caption {{
+      width: 100%;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1b4b62;
+      font-size: 17px;
+      line-height: 19px;
+      font-weight: 700;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }}
+    .recommend-panel {{
+      padding: 0 18px 18px;
+      color: #193d50;
+    }}
+    .panel-title {{
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      margin: 0 -18px 14px;
+      padding: 0 18px 0 22px;
+      background: linear-gradient(90deg, #164765, #2c91b4);
+      border-bottom: 3px solid #94e3ff;
+      font-size: 18px;
+      font-weight: 600;
+    }}
+    .panel-title span:first-child {{
+      font-size: 28px;
+      font-weight: 800;
+    }}
+    .recommend-grid {{
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }}
+    .recommend-column {{
+      min-height: 100%;
+      background: linear-gradient(180deg, #ffffff, #e1eef5);
+      border: 1px solid #9abac9;
+    }}
+    .recommend-title {{
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 6px;
+      color: #ffffff;
+      font-size: 17px;
+      line-height: 20px;
+      font-weight: 800;
+      text-align: center;
+      background: linear-gradient(90deg, #246b8b, #56b9d4);
+    }}
+    .recommend-list {{
+      padding: 8px 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }}
+    .recommend-item {{
+      min-height: 78px;
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 7px;
+      padding: 6px;
+      background: var(--item-bg);
+      border-left: 5px solid var(--item-accent);
+      color: var(--item-font);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.62);
+    }}
+    .recommend-icon {{
+      width: 52px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: start;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(43,95,119,.42);
+    }}
+    .recommend-icon img, .recommend-icon .empty-image {{
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      color: #1e4b60;
+      font-size: 10px;
+      line-height: 12px;
+      text-align: center;
+    }}
+    .recommend-text {{
+      min-width: 0;
+      font-size: 16px;
+      line-height: 19px;
+      font-weight: 700;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }}
+    .recommend-name {{
+      margin-top: 4px;
+      color: rgba(25,61,80,.72);
+      font-size: 13px;
+      line-height: 15px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }}
+    .special-notes {{
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }}
+    .special-note {{
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px 12px;
+      background: linear-gradient(90deg, rgba(206,235,244,.96), rgba(255,255,255,.96));
+      border: 1px solid #96bdcc;
+      color: #173e52;
+      font-size: 18px;
+      line-height: 24px;
+    }}
+    .special-note-label {{
+      color: #1f799b;
+      font-weight: 900;
+      text-align: right;
+    }}
+    .special-note-text {{
+      white-space: normal;
+      overflow-wrap: anywhere;
     }}
     """
     return HtmlRenderDocument(_page("配装推荐", body, css, width, height), width, height)
@@ -1816,6 +2046,182 @@ def _ship_equip_efficiency_table(data: ShipAttrData) -> str:
             "</tr>"
         )
     return "<table class='equip-efficiency'>" + "".join(rows) + "</table>"
+
+
+def _ship_equip_slots(data: ShipEquipData) -> list[ShipEquipSlot]:
+    slots: list[ShipEquipSlot] = []
+    fallback_titles = ("主炮", "鱼雷", "防空炮", "设备", "设备", "特殊兵装")
+    for index in range(6):
+        rows = data.equip_lists[index] if index < len(data.equip_lists) else []
+        title = rows[0].text.strip() if rows else fallback_titles[index]
+        items = tuple(rows[1:])
+        if index == 5 and not items and data.special_equip_list:
+            items = tuple(_ship_equip_special_label(item) for item in data.special_equip_list)
+        slots.append(ShipEquipSlot(index + 1, title or fallback_titles[index], items))
+    return slots
+
+
+def _ship_equip_document_height(
+    recommendations: list[tuple[str, list[EquipLabelData]]], special_items: list
+) -> int:
+    row_heights = [0, 0]
+    for index, (_, items) in enumerate(recommendations):
+        column_height = 34 + 17
+        for item in items:
+            text_units = len(_ship_equip_clean_text(item.text))
+            name_units = len(_ship_equip_pic_label(item.pics[0])) if item.pics else 0
+            column_height += max(94, 38 + ((text_units + 14) // 15) * 19 + ((name_units + 18) // 19) * 15)
+            column_height += 8
+        row_heights[index // 3] = max(row_heights[index // 3], column_height)
+    notes_height = 0
+    for item in special_items:
+        text_units = len(_ship_equip_special_text(item))
+        notes_height += 22 + max(28, ((text_units + 62) // 63) * 24) + 8
+    return max(720, 500 + sum(row_heights) + notes_height)
+
+
+def _ship_equip_ship_name(data: ShipEquipData) -> str:
+    if len(data.command_list) > 1 and data.command_list[1].strip():
+        return data.command_list[1].strip()
+    return "拉菲"
+
+
+def _ship_equip_avatar_url(data: ShipEquipData) -> str:
+    for name in (_ship_equip_ship_name(data), "拉菲", "其他R"):
+        head = configs.common.head_path / f"{name}.png"
+        if head.exists():
+            return _file_url(head)
+        ship = configs.common.ship_path / f"{name}.png"
+        if ship.exists():
+            return _file_url(ship)
+    return ""
+
+
+def _ship_equip_slot(slot: ShipEquipSlot) -> str:
+    first = slot.items[0] if slot.items else None
+    icons = _ship_equip_icons(first.pics if first else [])
+    if not icons:
+        icons = "<div class='slot-empty'>未配置</div>"
+    caption = _number_text(first.text) if first else " "
+    return f"""
+    <article class="equip-slot">
+      <div class="slot-head">{_e(slot.title)}</div>
+      <div class="slot-body">
+        <div class="slot-icon-strip">{icons}</div>
+        <div class="slot-caption">{caption}</div>
+      </div>
+    </article>
+    """
+
+
+def _ship_equip_icons(pics: list[str] | tuple[str, ...]) -> str:
+    return "".join(
+        f"<div class='slot-icon'>{_image_or_empty(_ship_equip_pic_url(pic), _ship_equip_pic_label(pic))}</div>"
+        for pic in pics
+    )
+
+
+def _ship_equip_recommendations(
+    data: ShipEquipData, slots: list[ShipEquipSlot]
+) -> list[tuple[str, list[EquipLabelData]]]:
+    recommendations: list[tuple[str, list[EquipLabelData]]] = []
+    for slot in slots:
+        recommendations.append((slot.title, list(slot.items)))
+    return recommendations[:6]
+
+
+def _ship_equip_recommendation_column(title: str, items: list[EquipLabelData]) -> str:
+    rendered = "".join(_ship_equip_recommendation_item(item) for item in items)
+    if not rendered:
+        rendered = "<div class='recommend-empty'> </div>"
+    return f"""
+    <article class="recommend-column">
+      <div class="recommend-title">{_e(title)}</div>
+      <div class="recommend-list">{rendered}</div>
+    </article>
+    """
+
+
+def _ship_equip_recommendation_item(item: EquipLabelData) -> str:
+    icon_ref = item.pics[0] if item.pics else ""
+    icon = _ship_equip_pic_url(icon_ref)
+    icon_label = _ship_equip_pic_label(icon_ref)
+    item_bg = _ship_equip_item_bg(item.bg_color)
+    item_accent = item.bg_color if str(item.bg_color).startswith("#") else "#64c4de"
+    item_font = item.font_color if str(item.font_color).startswith("#") else "#163f55"
+    name = icon_label if icon_label and icon_label != item.text else ""
+    name_html = f"<div class='recommend-name'>{_number_text(name)}</div>" if name else ""
+    return f"""
+    <div class="recommend-item" style="--item-bg:{_e(item_bg)};--item-accent:{_e(item_accent)};--item-font:{_e(item_font)}">
+      <div class="recommend-icon">{_image_or_empty(icon, icon_label)}</div>
+      <div>
+        <div class="recommend-text">{_number_text(_ship_equip_clean_text(item.text))}</div>
+        {name_html}
+      </div>
+    </div>
+    """
+
+
+def _ship_equip_item_bg(color: str) -> str:
+    normalized = color.strip().lower()
+    if normalized in {"#f9f593", "#ffff00", "yellow"}:
+        return "linear-gradient(180deg, #fff7ab, #f4df66)"
+    if normalized in {"#ae90ef", "#8307ff"}:
+        return "linear-gradient(180deg, #eee6ff, #d4c0ff)"
+    if normalized in {"#dddddd", "#cccccc", "#ffffff", "white"}:
+        return "linear-gradient(180deg, #ffffff, #dcecf3)"
+    if normalized in {"#ff0000", "red"}:
+        return "linear-gradient(180deg, #ffe0dc, #ffb5aa)"
+    return "linear-gradient(180deg, #faffff, #d9edf5)"
+
+
+def _ship_equip_pic_label(pic: str) -> str:
+    text = str(pic).strip()
+    if not text:
+        return ""
+    name = text.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+    name = name.split("?", 1)[0]
+    if name.lower().endswith(".png"):
+        name = name[:-4]
+    if "/images/blhx/" in text and name.startswith(("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")):
+        return ""
+    return name
+
+
+def _ship_equip_clean_text(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip() or " "
+
+
+def _ship_equip_special_text(item) -> str:
+    names = [icon.name for icon in item.list if icon.name and icon.name != "红叉叉图标"]
+    prefix = "、".join(names)
+    reason = _ship_equip_clean_text(item.msg)
+    if prefix and reason:
+        return f"{prefix}：{reason}"
+    return reason or prefix or " "
+
+
+def _ship_equip_special_label(item) -> EquipLabelData:
+    names = [icon.name for icon in item.list if icon.name and icon.name != "红叉叉图标"]
+    return EquipLabelData(
+        text="、".join(names) or _ship_equip_clean_text(item.msg),
+        pics=[icon.url if icon.url else icon.name for icon in item.list if icon.name != "红叉叉图标"],
+        bg_color="#d8f3ff",
+        font_color="#12394e",
+    )
+
+
+def _ship_equip_special_note(item) -> str:
+    text = _ship_equip_special_text(item)
+    if not text.strip():
+        return ""
+    label = f"{item.recommender}推荐" if item.recommender else "补充说明"
+    return f"""
+    <div class="special-note">
+      <div class="special-note-label">{_e(label)}</div>
+      <div class="special-note-text">{_number_text(text)}</div>
+    </div>
+    """
 
 
 def _equip_attr_rows(attr: str) -> list[tuple[str, str, int, bool]]:

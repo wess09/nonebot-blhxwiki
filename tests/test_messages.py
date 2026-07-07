@@ -64,7 +64,7 @@ def test_render_documents_keep_legacy_dimensions_and_surfaces():
         (SpecialEquipData(name="专武", owner="拉菲", attr="属性:好", use="驱逐"), 576, "equip-card"),
         (StageData(name="1-1", level="1"), 1280, "stage-card"),
         (DrawResultData(results=[DrawResultItem("SSR", "拉菲")]), 840, "draw-card"),
-        (ShipEquipData(), 2170, "ship-equip-card"),
+        (ShipEquipData(), 1280, "ship-equip-card"),
         (HelpData(), 1280, "help-card"),
     ]
     for data, width, marker in samples:
@@ -215,6 +215,7 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
 
     ship_equip_html = build_render_document(
         ShipEquipData(
+            command_list=["wiki", "拉菲", "配装"],
             equip_lists=[
                 [EquipLabelData("主炮"), EquipLabelData("试作型三联装152mm主炮", ["五联装533mm鱼雷"])],
                 [EquipLabelData("鱼雷"), EquipLabelData("五联装533mm鱼雷", ["五联装533mm鱼雷"])],
@@ -229,21 +230,24 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
             ],
         )
     ).html
-    assert "width: 2170px;" in ship_equip_html
-    assert "height: 226px;" in ship_equip_html
+    assert "width: 1280px;" in ship_equip_html
+    assert "height: 864px;" in ship_equip_html
     assert "position: relative;" in ship_equip_html
     assert "试作型三联装152mm主炮" in ship_equip_html
     assert "维修工具" in ship_equip_html
     assert "专属兵装优先。" in ship_equip_html
-    assert "left: var(--x);" in ship_equip_html
-    assert "right: var(--pic-right);" in ship_equip_html
-    assert "background: white;" in ship_equip_html
+    assert "EQUIPMENT SETUP" in ship_equip_html
+    assert "ship-avatar" in ship_equip_html
+    assert "recommend-panel" in ship_equip_html
+    assert "slot-grid" in ship_equip_html
+    assert "PVE RECOMMENDATION" in ship_equip_html
+    assert "object-fit: contain;" in ship_equip_html
+    assert "拉菲" in ship_equip_html
+    assert "left: var(--x);" not in ship_equip_html
+    assert "right: var(--pic-right);" not in ship_equip_html
+    assert "background: white;" not in ship_equip_html
     assert "INFO" not in ship_equip_html
     assert "技能" not in ship_equip_html
-    assert "EQUIPMENT SETUP" not in ship_equip_html
-    assert "ship-avatar" not in ship_equip_html
-    assert "recommend-panel" not in ship_equip_html
-    assert "slot-grid" not in ship_equip_html
     assert "max-width: 230px;" not in ship_equip_html
 
 
