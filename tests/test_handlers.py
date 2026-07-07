@@ -22,6 +22,7 @@ from nonebot_plugin_blhxwiki.services import (
     handle_reply_text,
     handle_wikiconfig_parts_async,
     handle_wikiconfig_parts,
+    parse_dynamic_wiki_command_text,
     parse_wiki_command_text,
     poke_wiki_command,
     run_tech_point_filter_query,
@@ -92,6 +93,16 @@ def test_command_text_helpers():
     assert parse_wiki_command_text("拉菲 皮肤") == ["wiki", "拉菲", "皮肤"]
 
 
+def test_dynamic_wiki_command_uses_runtime_prefix(isolated_configs):
+    isolated_configs.command.wiki = ["az"]
+    isolated_configs.wiki.command_parse_on = False
+
+    assert parse_dynamic_wiki_command_text("az 拉菲 皮肤") == ["wiki", "拉菲", "皮肤"]
+    assert parse_dynamic_wiki_command_text("az") == ["wiki", "help"]
+    assert parse_dynamic_wiki_command_text("wiki 拉菲") is None
+    assert phrase_command("az拉菲皮肤") is None
+
+
 def test_poke_wiki_command_respects_config(isolated_configs):
     assert poke_wiki_command() == ["wiki", "小加加", "触摸"]
     isolated_configs.command.touch_first_param = "无"
@@ -136,6 +147,24 @@ async def test_plain_message_guess_ship_triggers_start(monkeypatch):
     await handlers.handle_plain_parse(DummyBot(), DummyGroupEvent("猜舰娘"))
 
     assert calls == [("猜舰娘", handlers.plain_parse)]
+
+
+@pytest.mark.asyncio
+async def test_plain_message_dynamic_wiki_prefix(monkeypatch, isolated_configs):
+    isolated_configs.command.wiki = ["az"]
+    isolated_configs.wiki.command_parse_on = False
+    calls = []
+
+    async def fake_send(bot, event, command_list, search_again=True):
+        calls.append((bot, event.get_plaintext(), command_list, search_again))
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers._send_wiki_result", fake_send)
+
+    await handlers.handle_plain_parse(DummyBot(), DummyGroupEvent("az 拉菲 皮肤"))
+
+    assert len(calls) == 1
+    assert isinstance(calls[0][0], DummyBot)
+    assert calls[0][1:] == ("az 拉菲 皮肤", ["wiki", "拉菲", "皮肤"], True)
 
 
 @pytest.mark.asyncio

@@ -36,6 +36,15 @@ def parse_wiki_command_text(text: str) -> list[str]:
     return command_list
 
 
+def parse_dynamic_wiki_command_text(text: str) -> list[str] | None:
+    parts = split_command(text.lower())
+    if not parts or parts[0] not in configs.command.wiki:
+        return None
+    if len(parts) == 1:
+        return ["wiki", "help"]
+    return ["wiki", *parts[1:]]
+
+
 def handle_alias_text(message: str) -> AliasResult:
     match = re.fullmatch(r"添加别名\s+(.+?)\s+(.+?)\s*", message.strip())
     if not match:

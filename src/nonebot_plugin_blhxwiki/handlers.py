@@ -16,6 +16,7 @@ from .services import (
     handle_alias_text,
     handle_reply_message,
     handle_wikiconfig_parts_async,
+    parse_dynamic_wiki_command_text,
     parse_wiki_command_text,
     phrase_command,
     poke_wiki_command,
@@ -62,6 +63,10 @@ async def handle_plain_parse(bot: Bot, event: GroupMessageEvent) -> None:
         return
     if content in {"猜老婆", "猜舰娘"}:
         await _start_guess_ship(event, plain_parse)
+        return
+    dynamic_command_list = parse_dynamic_wiki_command_text(content)
+    if dynamic_command_list is not None:
+        await _send_wiki_result(bot, event, dynamic_command_list)
         return
     command_list = phrase_command(content)
     if command_list is not None:
