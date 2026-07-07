@@ -11,7 +11,7 @@ from .messages import build_message
 from .question import Question, TRUE_MESSAGES, WRONG_MESSAGES
 from .services import (
     handle_alias_text,
-    handle_reply_text,
+    handle_reply_message,
     handle_wikiconfig_parts,
     parse_wiki_command_text,
     phrase_command,
@@ -69,7 +69,7 @@ async def handle_wikiconfig(event: GroupMessageEvent, args: Message = CommandArg
 
 @reply.handle()
 async def handle_reply(args: Message = CommandArg()) -> None:
-    await reply.finish(handle_reply_text(args.extract_plain_text()))
+    await reply.finish(await handle_reply_message(args))
 
 
 @guess_ship.handle()

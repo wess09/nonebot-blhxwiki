@@ -5,6 +5,7 @@ nonebot.init(driver="~none")
 import json
 
 import pytest
+from nonebot.adapters.onebot.v11 import Message, MessageSegment
 from PIL import Image
 
 from nonebot_plugin_blhxwiki.checker import check
@@ -15,6 +16,7 @@ from nonebot_plugin_blhxwiki.models import BufferImagesData, HelpData, ImagesDat
 from nonebot_plugin_blhxwiki.question import Question
 from nonebot_plugin_blhxwiki.services import (
     handle_alias_text,
+    handle_reply_message,
     handle_reply_text,
     handle_wikiconfig_parts,
     parse_wiki_command_text,
@@ -123,6 +125,29 @@ def test_reply_service_lifecycle(isolated_configs):
     assert "hello" not in isolated_configs.auto_reply.reply_command_map
     assert handle_reply_text("delete missing") == "还没有该指令喵"
     assert handle_reply_text("set only_command") == "参数有误喵"
+
+
+@pytest.mark.asyncio
+async def test_reply_message_saves_image_segments(isolated_configs, tmp_path):
+    image_file = tmp_path / "reply.png"
+    Image.new("RGBA", (2, 2), (30, 40, 50, 255)).save(image_file)
+
+    message = Message(
+        [
+            MessageSegment.text("set hello 你好"),
+            MessageSegment.image(str(image_file)),
+        ]
+    )
+
+    assert await handle_reply_message(message) == "设置成功喵"
+    stored = isolated_configs.common.reply_image_path / "hello_0.png"
+    assert stored.exists()
+    assert isolated_configs.auto_reply.reply_command_map["hello"] == f"{{text:你好}}{{image:{stored}}}"
+
+    reset = Message([MessageSegment.text("reset hello 新图")])
+    assert await handle_reply_message(reset) == "设置成功喵"
+    assert not stored.exists()
+    assert isolated_configs.auto_reply.reply_command_map["hello"] == "{text:新图}"
 
 
 def test_active_pool_loading_and_draw(isolated_configs):

@@ -5,10 +5,12 @@ import shutil
 from pathlib import Path
 from typing import NamedTuple
 
+from nonebot.adapters.onebot.v11 import Message, MessageSegment
+
 from .checker import check
 from .config import configs
 from .constants import MESSAGE_ERROR, NAME_LIST, SEARCH_URL
-from .http import clear_remote_cache, get_text
+from .http import clear_remote_cache, get_bytes, get_text
 from .models import Data, SearchData
 from .parser import FetchText, parse_wiki_page
 
@@ -174,6 +176,103 @@ def handle_reply_text(text: str) -> str:
         configs.auto_reply.save(configs.common)
         return "设置成功喵"
     return "参数有误喵"
+
+
+async def handle_reply_message(message: Message) -> str:
+    parts = _split_reply_message(message)
+    if not parts:
+        return "请输入 reply 子命令喵"
+    sub = _segment_text(parts[0]).strip()
+    if sub in {"list", "列表"}:
+        if not configs.auto_reply.reply_command_map:
+            return "还没有设置自动回复指令喵"
+        return "现有自动回复指令：\n" + "\n".join(configs.auto_reply.reply_command_map.keys())
+    if sub in {"delete", "删除"} and len(parts) >= 2:
+        command = _segment_text(parts[1]).strip()
+        if command in configs.auto_reply.reply_command_map:
+            configs.auto_reply.reply_command_map.pop(command)
+            delete_reply_images(command)
+            configs.auto_reply.save(configs.common)
+            return "删除成功喵"
+        return "还没有该指令喵"
+    if sub in {"set", "设置", "reset", "覆盖设置"} and len(parts) >= 3:
+        command = _segment_text(parts[1]).strip()
+        if not command:
+            return "参数有误喵"
+        if sub in {"set", "设置"} and command in configs.auto_reply.reply_command_map:
+            return "该自动回复指令已经被设置，覆盖请使用reset指令喵"
+        if sub in {"reset", "覆盖设置"}:
+            delete_reply_images(command)
+        content = await build_reply_content(command, parts[2:])
+        if not content:
+            return "参数有误喵"
+        configs.auto_reply.reply_command_map[command] = content
+        configs.auto_reply.save(configs.common)
+        return "设置成功喵"
+    return "参数有误喵"
+
+
+async def build_reply_content(command: str, segments: list[MessageSegment]) -> str:
+    configs.common.ensure_runtime_dirs()
+    reply_parts: list[str] = []
+    image_index = 0
+    for segment in segments:
+        if segment.type == "text":
+            text = _segment_text(segment)
+            if text:
+                reply_parts.append(f"{{text:{text}}}")
+        elif segment.type == "image":
+            data = await _reply_image_bytes(segment)
+            if data is None:
+                continue
+            path = configs.common.reply_image_path / f"{command}_{image_index}.png"
+            image_index += 1
+            path.write_bytes(data)
+            reply_parts.append(f"{{image:{path}}}")
+    return "".join(reply_parts)
+
+
+def _split_reply_message(message: Message) -> list[MessageSegment]:
+    segments = [segment.copy() for segment in message]
+    while segments and segments[0].type == "text":
+        text = _segment_text(segments[0])
+        if not text.strip():
+            segments.pop(0)
+            continue
+        leading = len(text) - len(text.lstrip())
+        text = text[leading:]
+        pieces = text.split(maxsplit=2)
+        if len(pieces) == 1:
+            segments[0].data["text"] = pieces[0]
+            return segments[:1]
+        if len(pieces) == 2:
+            segments[0].data["text"] = pieces[0]
+            segments.insert(1, MessageSegment.text(pieces[1]))
+            return segments[:2]
+        segments[0].data["text"] = pieces[0]
+        segments.insert(1, MessageSegment.text(pieces[1]))
+        segments.insert(2, MessageSegment.text(pieces[2]))
+        return segments
+    return segments
+
+
+def _segment_text(segment: MessageSegment) -> str:
+    value = segment.data.get("text", "")
+    return str(value)
+
+
+async def _reply_image_bytes(segment: MessageSegment) -> bytes | None:
+    for key in ("file", "path", "url"):
+        value = segment.data.get(key)
+        if not value:
+            continue
+        text = str(value)
+        if text.startswith(("http://", "https://")):
+            return await get_bytes(text)
+        path = Path(text)
+        if path.exists():
+            return path.read_bytes()
+    return None
 
 
 def read_bool(parts: list[str], default: bool) -> bool:
