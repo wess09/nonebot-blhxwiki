@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass
 from html import escape
-import base64
 from mimetypes import guess_type
 from pathlib import Path
+import re
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
@@ -144,14 +145,30 @@ def _page(title: str, body: str, css: str, width: int, height: int | None = None
 
 
 def _base_css() -> str:
-    font = _file_url(configs.common.ttf)
-    font_face = (
-        "@font-face { font-family: 'SourceHan'; src: url('" + font + "'); }"
-        if font
+    project_root = Path(__file__).resolve().parents[2]
+    source_font = _file_url(
+        _first_existing_path(
+            project_root / "SourceHanSans.ttf",
+            Path.cwd() / "SourceHanSans.ttf",
+            configs.common.ttf,
+        )
+    )
+    number_font = _file_url(
+        _first_existing_path(project_root / "number.ttf", Path.cwd() / "number.ttf")
+    )
+    source_font_face = (
+        "@font-face { font-family: 'SourceHan'; src: url('" + source_font + "'); }"
+        if source_font
+        else ""
+    )
+    number_font_face = (
+        "@font-face { font-family: 'BlhxNumber'; src: url('" + number_font + "'); }"
+        if number_font
         else ""
     )
     return f"""
-    {font_face}
+    {source_font_face}
+    {number_font_face}
     * {{
       box-sizing: border-box;
     }}
@@ -181,6 +198,10 @@ def _base_css() -> str:
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }}
+    .number-font {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     """
 
@@ -383,6 +404,13 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     .ship-attr-value {{
       color: #ffff00;
       margin-left: 5px;
+    }}
+    .equip-efficiency td:nth-child(1),
+    .equip-efficiency td:nth-child(3),
+    .equip-efficiency td:nth-child(4),
+    .equip-efficiency td:nth-child(5) {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .skills {{
       margin-top: 10px;
@@ -663,6 +691,10 @@ def _equip_common_document(
       color: #ffff00;
       text-align: right;
       min-width: 80px;
+    }}
+    .equip-value.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .equip-desc {{
       display: block;
@@ -1377,6 +1409,10 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       padding: 5px 0;
       white-space: pre-wrap;
     }}
+    .stage-value.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }}
     .stage-note {{
       margin-top: 2px;
       font-size: 16px;
@@ -1430,6 +1466,10 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       height: 40px;
       margin-right: 4px;
       white-space: nowrap;
+    }}
+    .drop-item.numeric-value {{
+      font-family: 'BlhxNumber', 'SourceHan', 'Microsoft YaHei', 'SimHei', sans-serif;
+      font-variant-numeric: tabular-nums;
     }}
     .drop-item img, .drop-icon-empty {{
       width: 40px;
@@ -1694,7 +1734,7 @@ def _ship_attr_cell(index: int, label: str, value: str) -> str:
       <div class="ship-attr-icon">{_image_or_empty(icon, '')}</div>
       <div class="ship-attr-body">
         <span class="ship-attr-label nowrap">{_e(label)}</span>
-        <span class="ship-attr-value nowrap">{_e(value)}</span>
+        <span class="ship-attr-value number-font nowrap">{_e(value)}</span>
       </div>
     </div>
     """
@@ -1794,7 +1834,7 @@ def _equip_attr_row(label: str, value: str, depth: int, is_desc: bool) -> str:
     return f"""
     <div class="equip-row depth-{depth}">
       <span class="equip-label">{_e(label)}</span>
-      <span class="equip-value">{_e(value)}</span>
+      <span class="equip-value numeric-value">{_e(value)}</span>
     </div>
     """
 
@@ -1841,10 +1881,11 @@ def _draw_pic(item: DrawResultItem) -> str:
 
 
 def _stage_label_value(label: str, value: str) -> str:
+    value_class = "stage-value numeric-value" if _has_number(value) else "stage-value"
     return f"""
     <div class="stage-row">
       <div class="stage-label">{_e(label)}</div>
-      <div class="stage-value">{_e(value or ' ')}</div>
+      <div class="{value_class}">{_e(value or ' ')}</div>
     </div>
     """
 
@@ -1863,7 +1904,8 @@ def _drop_item(item) -> str:
     image = _image_url(item.pic)
     icon = f"<img src='{image}' alt=''>" if image else "<span class='drop-icon-empty'></span>"
     color = item.color if str(item.color).startswith("#") else "#ffffff"
-    return f"<span class='drop-item'>{icon}<span style='color:{color}'>{_e(item.name)}</span></span>"
+    value_class = "drop-item numeric-value" if _has_number(item.name) else "drop-item"
+    return f"<span class='{value_class}'>{icon}<span style='color:{color}'>{_e(item.name)}</span></span>"
 
 
 def _ship_equip_column(x: int, items: list[EquipLabelData]) -> str:
@@ -1954,6 +1996,17 @@ def _file_data_url(path: Path) -> str:
         return f"data:{mime};base64,{encoded}"
     except Exception:
         return ""
+
+
+def _first_existing_path(*paths: Path) -> Path:
+    for path in paths:
+        if path.exists():
+            return path
+    return paths[-1]
+
+
+def _has_number(value: object) -> bool:
+    return bool(re.search(r"\d", str(value)))
 
 
 def _css_url(url: str) -> str:

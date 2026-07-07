@@ -12,6 +12,9 @@ from nonebot_plugin_blhxwiki.models import (
     BufferImagesData,
     DrawResultData,
     DrawResultItem,
+    DropItem,
+    DropLine,
+    DropTable,
     EquipAttrData,
     EquipData,
     HelpData,
@@ -82,6 +85,7 @@ def test_render_html_keeps_legacy_component_coordinates():
             level="稀有",
             camp="白鹰",
             type="驱逐",
+            naijiu="5260",
             skill=[SkillData("炮术指挥", "https://example.com/skill.png", "提高舰队炮击属性。")],
         )
     ).html
@@ -104,9 +108,18 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "rgba(100,100,100,0.1960784314)" in ship_html
     assert "rgba(50,50,50,0.4980392157)" in ship_html
     assert "color: #ffff00;" in ship_html
+    assert "font-family: 'BlhxNumber'" in ship_html
+    assert '<span class="ship-attr-value number-font nowrap">5260</span>' in ship_html
 
     equip_html = build_render_document(
-        EquipAttrData(name="五联装533mm鱼雷", type="鱼雷", tag="雷击", level=4, tno=3)
+        EquipAttrData(
+            name="五联装533mm鱼雷",
+            type="鱼雷",
+            tag="雷击",
+            level=4,
+            tno=3,
+            attr="伤害:56x5\n标准射速:26.65s/轮\n强化:+10\n属性:80→100",
+        )
     ).html
     assert "left: 224px;" in equip_html
     assert "width: 576px;" in equip_html
@@ -117,6 +130,9 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "--use-x:26px;--use-y:8px" in equip_html
     assert "width: 52px;" not in equip_html
     assert "height: 40px;" not in equip_html
+    assert '<span class="equip-value numeric-value">56x5</span>' in equip_html
+    assert '<span class="equip-value numeric-value">26.65s/轮</span>' in equip_html
+    assert '<span class="equip-value numeric-value">80→100</span>' in equip_html
 
     device_equip_html = build_render_document(EquipAttrData(type="设备")).html
     assert "background: #0000ff;" in device_equip_html
@@ -150,7 +166,16 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "max-width: 150px;" not in draw_html
     assert "width: max-content;" in draw_html
 
-    stage_html = build_render_document(StageData(name="1-1")).html
+    stage_html = build_render_document(
+        StageData(
+            name="1-1",
+            level="Lv.1-Lv.3",
+            boss_level="Lv.5",
+            drop_table=DropTable(
+                [DropLine("舰船", [DropItem(name="双联装127mm主炮", color="#ffff00")])]
+            ),
+        )
+    ).html
     assert "padding: 20px 20px 0;" in stage_html
     assert "flex: 0 0 690px;" in stage_html
     assert "flex: 0 0 530px;" in stage_html
@@ -160,6 +185,8 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "width: 100px;" in stage_html
     assert "margin-left: 100px;" in stage_html
     assert "grid-template-columns: 100px 1fr;" not in stage_html
+    assert '<div class="stage-value numeric-value">Lv.1-Lv.3</div>' in stage_html
+    assert "drop-item numeric-value" in stage_html
 
     ship_equip_html = build_render_document(ShipEquipData()).html
     assert "width: 2170px;" in ship_equip_html
