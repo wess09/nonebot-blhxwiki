@@ -128,6 +128,17 @@ async def test_run_wiki_query_uses_checker_alias_and_fetch(isolated_configs):
     assert result.command_list[1] == "拉菲"
 
 
+@pytest.mark.asyncio
+async def test_run_wiki_query_rejects_extra_regular_arguments(isolated_configs):
+    async def fetch(url: str) -> str:
+        raise AssertionError("invalid command should not fetch wiki pages")
+
+    result = await run_wiki_query(["wiki", "拉菲", "皮肤", "多余"], group_id=1, fetch_text=fetch)
+
+    assert isinstance(result.data, TextData)
+    assert result.data.text.startswith("输入指令有误")
+
+
 def test_wikiconfig_service_toggles_and_clear(isolated_configs):
     group_id = 42
     (isolated_configs.common.ship_output_path / "old.txt").write_text("x")

@@ -71,6 +71,8 @@ async def run_wiki_query(
         return WikiResult(None, command_list)
     if command_list[1] == "筛选":
         return WikiResult(await run_tech_point_filter_query(command_list), command_list)
+    if len(command_list) not in {2, 3}:
+        return WikiResult(TextData(text=MESSAGE_ERROR), command_list)
     resolved = [item.lower() if index == 0 else item for index, item in enumerate(command_list)]
     lookup = resolved[1].lower()
     if lookup in configs.alias.alias_map:
