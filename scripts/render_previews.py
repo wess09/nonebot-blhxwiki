@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+import nonebot
+
+nonebot.init(driver="~none", render_backend="playwright")
+
+from nonebot_plugin_blhxwiki.models import (  # noqa: E402
+    DrawResultData,
+    DrawResultItem,
+    DropItem,
+    DropLine,
+    DropTable,
+    EquipAttrData,
+    EquipEfficiencyData,
+    EquipIcon,
+    EquipLabelData,
+    ShipAttrData,
+    ShipEquipData,
+    ShipSpecialEquipData,
+    SkillData,
+    SpecialEquipData,
+    StageData,
+)
+from nonebot_plugin_blhxwiki.render import render_to_png_bytes  # noqa: E402
+
+
+async def write_preview(path: Path, data) -> None:
+    path.write_bytes(await render_to_png_bytes(data))
+
+
+async def main() -> None:
+    out = Path("docs/render-previews")
+    out.mkdir(parents=True, exist_ok=True)
+
+    ship = ShipAttrData(
+        name="柴郡",
+        code="HMS Cheshire",
+        level="最高方案",
+        camp="皇家",
+        type="重巡",
+        time="无法建造",
+        normal_from="",
+        other_from="科研开发船坞",
+        naijiu="5260",
+        zhuangjia="中型",
+        zhuangtian="288",
+        paoji="212",
+        leiji="418",
+        jidong="78",
+        fangkong="133",
+        hangkong="0",
+        mingzhong="133",
+        fanqian="0",
+        hangsu="27",
+        xingyun="0",
+        xiaohao="13",
+        skill=[
+            SkillData(
+                "Grin and fire！",
+                "",
+                "自身在战斗中受到的伤害降低，战斗开始后每15秒，有概率触发一轮弹幕射击。",
+            ),
+            SkillData(
+                "柴郡PowerUp！",
+                "",
+                "自身主炮效率提高，防空炮效率提高；战斗中每20秒，提高自身炮击、防空属性。",
+            ),
+            SkillData("专属弹幕-柴郡", "", "主炮每进行若干次攻击，触发专属弹幕。"),
+        ],
+        equip_detail=[
+            EquipEfficiencyData("槽位", "装备类型", "效率", "武器数", "预装填数"),
+            EquipEfficiencyData("1", "重巡炮", "125%", "1", "0"),
+            EquipEfficiencyData("2", "鱼雷", "165%", "2", "0"),
+            EquipEfficiencyData("3", "防空炮", "140%", "1", "0"),
+        ],
+    )
+
+    equip = EquipAttrData(
+        name="五联装533mm鱼雷",
+        type="鱼雷",
+        tag="雷击",
+        level=4,
+        tno=3,
+        attr=(
+            "伤害:56x5\n"
+            "标准射速:26.65s/轮\n"
+            "雷击:45\n"
+            "\t强化+10满级:80→100\n"
+            "\t描述:射出五枚鱼雷，对敌方舰队造成大量雷击伤害\n"
+            "大型作战增伤:0→3%"
+        ),
+        use={"驱逐": 1, "轻巡": 1, "重巡": 1, "潜艇": 2},
+    )
+
+    special = SpecialEquipData(
+        name="勇敢的美梦枕",
+        owner="拉菲",
+        level=4,
+        tno=3,
+        attr=(
+            "炮击:12\n"
+            "雷击:20\n"
+            "\t描述:拉菲装备时，战斗中自身炮击、雷击、装填属性提高。"
+        ),
+        use="驱逐",
+    )
+
+    stage = StageData(
+        name="1-1：近海演习",
+        times_min="2次战斗敌方旗舰出现",
+        level="1 - 3",
+        exp="小型舰队:6  中型舰队:7  大型舰队:8",
+        boss="彗星|||狐提|||",
+        boss_level="Lv.3",
+        boss_exp="12",
+        cost_limit="该关卡没有油耗上限喵",
+        drop_table=DropTable(
+            [
+                DropLine(
+                    "舰船",
+                    [
+                        DropItem(name="彗星", color="#1bb7eb"),
+                        DropItem(name="狐提", color="#1bb7eb"),
+                        DropItem(name="小天鹅", color="#dbdcdf"),
+                        DropItem(name="卡辛", color="#dbdcdf"),
+                    ],
+                ),
+                DropLine(
+                    "图纸",
+                    [
+                        DropItem(name="单装127mm主炮T3", color="#ae90ef"),
+                        DropItem(name="三联装鱼雷T2", color="#1bb7eb"),
+                    ],
+                ),
+            ]
+        ),
+    )
+
+    draw = DrawResultData(
+        results=[
+            DrawResultItem("R", "其他R"),
+            DrawResultItem("R", "其他R"),
+            DrawResultItem("R", "其他R"),
+            DrawResultItem("R", "其他R"),
+            DrawResultItem("N", "其他N"),
+            DrawResultItem("UR", "乌尔里希·冯·胡滕"),
+            DrawResultItem("N", "其他N"),
+            DrawResultItem("R", "其他R"),
+            DrawResultItem("R", "其他R"),
+            DrawResultItem("N", "其他N"),
+        ]
+    )
+
+    ship_equip = ShipEquipData(
+        equip_lists=[
+            [
+                EquipLabelData("主炮", bg_color="#cccccc", font_color="#000000"),
+                EquipLabelData("试作型三联装152mm主炮", bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("双联装127mm高平两用炮", bg_color="#ae90ef", font_color="#000000"),
+            ],
+            [
+                EquipLabelData("鱼雷", bg_color="#cccccc", font_color="#000000"),
+                EquipLabelData("五联装533mm鱼雷", bg_color="#f9f593", font_color="#000000"),
+                EquipLabelData("四联装610mm鱼雷", bg_color="#ae90ef", font_color="#000000"),
+            ],
+            [
+                EquipLabelData("防空炮", bg_color="#cccccc", font_color="#000000"),
+                EquipLabelData("双联装40mm博福斯STAAG", bg_color="#f9f593", font_color="#000000"),
+            ],
+        ],
+        special_equip_list=[
+            ShipSpecialEquipData(
+                list=[EquipIcon("勇敢的美梦枕", ""), EquipIcon("维修工具", "")],
+                msg="拉菲专属兵装优先，缺少时使用通用生存装过渡。",
+                recommender="伊莉丝",
+            )
+        ],
+    )
+
+    await write_preview(out / "ship_attr_cheshire.png", ship)
+    await write_preview(out / "equip_attr_533.png", equip)
+    await write_preview(out / "special_equip_laffey.png", special)
+    await write_preview(out / "stage_1_1_htmlrender.png", stage)
+    await write_preview(out / "draw_result_htmlrender.png", draw)
+    await write_preview(out / "ship_equip_htmlrender.png", ship_equip)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
