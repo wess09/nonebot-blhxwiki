@@ -99,7 +99,7 @@ async def data_to_message(data: Data) -> Message:
         ),
     ):
         return Message(MessageSegment.image(await render_to_png_bytes(data)))
-    if isinstance(data, (ShipData, EquipData)):
+    if isinstance(data, ShipData):
         message = Message(data.plain_text())
         pic = getattr(data, "pic", "")
         if pic:
@@ -108,6 +108,8 @@ async def data_to_message(data: Data) -> Message:
             except Exception:
                 pass
         return message
+    if isinstance(data, EquipData):
+        return await equip_data_to_message(data)
     return Message(data.plain_text())
 
 
@@ -130,4 +132,29 @@ async def auto_reply_to_message(msg: str) -> Message:
         elif value.startswith("{image"):
             path = Path(value[7:-1])
             message += MessageSegment.image(path) if path.exists() else MessageSegment.text("[图片文件丢失]")
+    return message
+
+
+async def equip_data_to_message(data: EquipData) -> Message:
+    message = Message(f"{data.name}\n")
+    if data.pic:
+        try:
+            message += MessageSegment.image(maybe_reduce_image_bytes(await load_image_bytes(data.pic)))
+        except Exception:
+            pass
+    message += Message(
+        f"{data.camp}{data.type}\n"
+        f"整装获取:\n  {data.from_ or '无'}\n"
+        f"设计图获取:\n  {data.piece or '无'}"
+    )
+    if data.route:
+        message += MessageSegment.text("\n研发路线：\n")
+        for item in data.route:
+            if item.startswith("http"):
+                try:
+                    message += MessageSegment.image(maybe_reduce_image_bytes(await load_image_bytes(item)))
+                except Exception:
+                    pass
+            else:
+                message += MessageSegment.text(item)
     return message

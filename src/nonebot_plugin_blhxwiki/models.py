@@ -3,10 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from random import choice
-from re import sub
 from typing import Any, Literal
 
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup, NavigableString, Tag
 
 from .config import configs
 from .constants import MESSAGE_HELP, MESSAGE_NO_RESULT, MESSAGE_SEARCH
@@ -509,26 +508,7 @@ class EquipData(Data):
             elif label == "图纸获取":
                 self.piece = text_of(value).replace(" ", "\n  ")
             elif label == "研发路线":
-                html = (
-                    value.decode_contents()
-                    .replace("&gt;", ">")
-                    .replace("</a>", "")
-                    .replace("</span>", "")
-                )
-                html = sub(r"<a[^>]+>", "", html)
-                html = sub(r"<span[^>]+>", "", html)
-                for part in html.split(">"):
-                    if not part:
-                        continue
-                    if part[0] == "<":
-                        pieces = part.split('"')
-                        if len(pieces) > 3:
-                            self.route.append(pieces[1][:-4])
-                            self.route.append(pieces[3])
-                    elif part[0] == "-":
-                        self.route.append("↓↓↓↓↓↓↓\n")
-                    else:
-                        self.route.append("================\n")
+                self.route.extend(_parse_equip_route(value))
         return super().parse(doc, command_list)
 
     def plain_text(self) -> str:
@@ -541,6 +521,29 @@ class EquipData(Data):
             text_route = [item for item in self.route if not item.startswith("http")]
             msg += "\n研发路线：\n" + "".join(text_route)
         return msg
+
+
+def _parse_equip_route(cell: Tag) -> list[str]:
+    route: list[str] = []
+    for child in cell.contents:
+        if isinstance(child, Tag):
+            if child.name == "img":
+                route.append(abs_or_raw_url(child))
+            elif child.name in {"a", "span"}:
+                img = child.select_one("img")
+                if img:
+                    route.append(abs_or_raw_url(img))
+        elif isinstance(child, NavigableString):
+            text = str(child)
+            for part in text.replace(">", "\n").splitlines():
+                part = part.strip()
+                if not part:
+                    continue
+                if part.startswith("-"):
+                    route.append("↓↓↓↓↓↓↓\n")
+                else:
+                    route.append("================\n")
+    return route
 
 
 @dataclass

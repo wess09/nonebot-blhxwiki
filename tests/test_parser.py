@@ -228,6 +228,7 @@ async def test_parse_equip_attribute_and_source():
     <table class="table table-bordered">
       <tr><th>整装获取</th><td>箱子</td></tr>
       <tr><th>图纸获取</th><td>1-1</td></tr>
+      <tr><th>研发路线</th><td><img src="route1.png">&gt;-&gt;<img src="route2.png"></td></tr>
     </table>
     """
     attr = await parse_wiki_page(html, ["wiki", "127"])
@@ -237,6 +238,8 @@ async def test_parse_equip_attribute_and_source():
     source = await parse_wiki_page(html, ["wiki", "127", "出处"])
     assert isinstance(source, EquipData)
     assert source.from_ == "箱子"
+    assert "route1.png" in source.route
+    assert "route2.png" in source.route
 
 
 @pytest.mark.asyncio

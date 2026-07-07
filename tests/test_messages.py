@@ -456,6 +456,29 @@ async def test_plain_data_messages_and_none_result(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_equip_source_message_includes_route_images(monkeypatch):
+    async def fake_load_image_bytes(uri):
+        return f"image:{uri}".encode()
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.messages.load_image_bytes", fake_load_image_bytes)
+    data = EquipData(
+        name="炮",
+        camp="白鹰",
+        type="舰炮",
+        pic="https://example.com/equip.png",
+        from_="箱子",
+        piece="1-1",
+        route=["https://example.com/route1.png", "↓↓↓↓↓↓↓\n", "https://example.com/route2.png"],
+    )
+
+    msg = await data_to_message(data)
+
+    assert [segment.type for segment in msg].count("image") == 3
+    assert "研发路线" in str(msg)
+    assert "↓↓↓↓↓↓↓" in str(msg)
+
+
+@pytest.mark.asyncio
 async def test_buffer_images_with_pillow_and_bytes_and_path(tmp_path):
     image_file = tmp_path / "x.png"
     Image.new("RGBA", (2, 2), (0, 0, 255, 255)).save(image_file)
