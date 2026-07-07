@@ -704,9 +704,6 @@ def _equip_common_document(
       position: relative;
       width: 52px;
       height: 40px;
-      border: 1px solid rgba(255,255,255,.5);
-      border-radius: 4px;
-      background: rgba(245,245,245,.95);
       color: #151515;
       text-align: center;
       font-size: 14px;
@@ -715,7 +712,6 @@ def _equip_common_document(
     }}
     .use-item.disabled {{
       opacity: .5;
-      background: rgba(210,210,210,.55);
       color: #333;
     }}
     .use-item img {{
@@ -742,19 +738,21 @@ def _equip_common_document(
       top: -6px;
       width: 18px;
       height: 14px;
-      border-radius: 4px;
       color: #fff;
       font-size: 10px;
       font-weight: 700;
       line-height: 14px;
       text-align: center;
       z-index: 2;
+      background-size: 100% 100%;
     }}
     .slot-main {{
       background: #d64141;
+      background-image: {_css_url(_asset_url('image', 'icon', 'equip', 'main.png'))};
     }}
     .slot-sub {{
       background: #4472c4;
+      background-image: {_css_url(_asset_url('image', 'icon', 'equip', 'sub.png'))};
     }}
     """
     return HtmlRenderDocument(_page(title, body, css, width, height), width, height)

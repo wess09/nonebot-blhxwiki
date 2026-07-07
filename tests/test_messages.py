@@ -95,6 +95,7 @@ def test_render_html_keeps_legacy_component_coordinates():
     ).html
     assert "left: 224px;" in equip_html
     assert "width: 576px;" in equip_html
+    assert "border: 1px solid rgba(255,255,255,.5);" not in equip_html
 
     special_html = build_render_document(
         SpecialEquipData(name="勇敢的美梦枕", owner="拉菲", level=4, tno=3, use="驱逐")
