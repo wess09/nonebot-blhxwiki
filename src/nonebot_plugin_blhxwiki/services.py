@@ -269,11 +269,11 @@ async def handle_reply_message(message: Message) -> str:
             return "参数有误喵"
         if sub in {"set", "设置"} and command in configs.auto_reply.reply_command_map:
             return "该自动回复指令已经被设置，覆盖请使用reset指令喵"
-        if sub in {"reset", "覆盖设置"}:
-            delete_reply_images(command)
         content = await build_reply_content(command, parts[2:])
         if not content:
             return "参数有误喵"
+        if sub in {"reset", "覆盖设置"}:
+            delete_reply_images(command)
         configs.auto_reply.reply_command_map[command] = content
         configs.auto_reply.save(configs.common)
         return "设置成功喵"

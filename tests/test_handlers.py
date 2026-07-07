@@ -427,6 +427,25 @@ async def test_reply_message_keeps_images_after_short_text_args(isolated_configs
     )
 
 
+@pytest.mark.asyncio
+async def test_reply_reset_keeps_old_images_when_new_content_invalid(isolated_configs):
+    reply_path = isolated_configs.common.reply_image_path
+    old_file = reply_path / "hello_0.png"
+    old_file.write_bytes(b"old")
+    isolated_configs.auto_reply.reply_command_map["hello"] = f"{{image:{old_file}}}"
+
+    invalid_reset = Message(
+        [
+            MessageSegment.text("reset hello "),
+            MessageSegment.image("missing.png"),
+        ]
+    )
+
+    assert await handle_reply_message(invalid_reset) == "参数有误喵"
+    assert old_file.exists()
+    assert isolated_configs.auto_reply.reply_command_map["hello"] == f"{{image:{old_file}}}"
+
+
 def test_active_pool_loading_and_draw(isolated_configs):
     pool_file = isolated_configs.common.json_string / "active_pool.json"
     pool_file.write_text(
