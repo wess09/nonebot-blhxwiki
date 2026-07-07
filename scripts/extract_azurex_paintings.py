@@ -52,7 +52,7 @@ def extract_paintings(
 
     if dry_run:
         for painting, filename in targets:
-            print(f"{painting} -> {filename}.png")
+            safe_print(f"{painting} -> {filename}.png")
         return 0, 0, len(targets)
 
     modules = load_azurex_modules(azurex_root)
@@ -73,7 +73,7 @@ def extract_paintings(
         expected_output = extract_root / "painting" / f"{painting}.png"
         if expected_output.exists():
             skipped += 1
-            print(f"skip extracted: {painting} -> {filename}.png")
+            safe_print(f"skip extracted: {painting} -> {filename}.png")
             continue
 
         try:
@@ -87,17 +87,25 @@ def extract_paintings(
             )
             if output is None:
                 failed += 1
-                print(f"failed: {painting} -> {filename}.png")
+                safe_print(f"failed: {painting} -> {filename}.png")
                 continue
         except Exception as error:  # noqa: BLE001 - batch import should continue.
             failed += 1
-            print(f"failed: {painting} -> {filename}.png: {error}")
+            safe_print(f"failed: {painting} -> {filename}.png: {error}")
             continue
 
         extracted += 1
-        print(f"extracted: {painting} -> {filename}.png")
+        safe_print(f"extracted: {painting} -> {filename}.png")
 
     return extracted, skipped, failed
+
+
+def safe_print(text: str) -> None:
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        encoded = text.encode(sys.stdout.encoding or "utf-8", errors="backslashreplace")
+        print(encoded.decode(sys.stdout.encoding or "utf-8"))
 
 
 def load_azurex_modules(azurex_root: Path) -> dict[str, Any]:
