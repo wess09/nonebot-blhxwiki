@@ -818,13 +818,20 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
 def _help_document() -> HtmlRenderDocument:
     width = 1280
     height = 720
-    background = _asset_url("image", "icon", "rarity", "bg_4.png")
-    camp = _asset_url("image", "icon", "camp", "白鹰.png")
-    ship_icon = _asset_url("image", "icon", "ship", "驱逐.png")
+    background = _asset_url("image", "icon", "ship", "draw_bg.png")
+    rarity_sheen = _asset_url("image", "icon", "rarity", "bg_24.png")
+    eagle = _asset_url("image", "icon", "camp", "白鹰.png")
+    royal = _asset_url("image", "icon", "camp", "皇家.png")
+    sakura = _asset_url("image", "icon", "camp", "重樱.png")
+    base_icon = _asset_url("image", "icon", "ship", "驱逐.png")
+    ship_icon = _asset_url("image", "icon", "ship", "航母.png")
+    equip_icon = _asset_url("image", "icon", "equip", "鱼雷.png")
+    group_icon = _asset_url("image", "icon", "camp", "白鹰.png")
     title_frame = _asset_url("image", "icon", "ship", "title.png")
     sections = [
         (
             "基础查询",
+            base_icon,
             [
                 ("wiki 拉菲", "舰船属性卡"),
                 ("wiki 533mm鱼雷", "装备属性卡"),
@@ -834,6 +841,7 @@ def _help_document() -> HtmlRenderDocument:
         ),
         (
             "舰船扩展",
+            ship_icon,
             [
                 ("wiki 拉菲 皮肤", "皮肤列表"),
                 ("wiki 拉菲 大图", "本地原图"),
@@ -846,6 +854,7 @@ def _help_document() -> HtmlRenderDocument:
         ),
         (
             "装备与建造",
+            equip_icon,
             [
                 ("wiki 五联装533mm鱼雷 出处", "装备来源"),
                 ("wiki 大建", "模拟十连"),
@@ -855,6 +864,7 @@ def _help_document() -> HtmlRenderDocument:
         ),
         (
             "群功能",
+            group_icon,
             [
                 ("添加别名 小拉菲 拉菲", "自定义别名"),
                 ("猜老婆 / 猜舰娘", "头像猜船"),
@@ -863,17 +873,41 @@ def _help_document() -> HtmlRenderDocument:
             ],
         ),
     ]
-    cards = "".join(_help_section(title, rows) for title, rows in sections)
+    cards = "".join(
+        _help_section(index + 1, title, icon, rows)
+        for index, (title, icon, rows) in enumerate(sections)
+    )
     body = f"""
     <main class="help-card">
       <div class="help-bg"></div>
-      <div class="camp-mark">{_image_or_empty(camp, '白鹰')}</div>
-      <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
-      <div class="type-icon">{_image_or_empty(ship_icon, 'wiki')}</div>
-      <div class="help-title">碧蓝航线 Wiki</div>
-      <div class="help-subtitle">NoneBot2 指令速查</div>
+      <div class="rarity-sheen"></div>
+      <div class="help-grid-lines"></div>
+      <div class="camp-watermark">{_image_or_empty(eagle, '白鹰')}</div>
+      <header class="help-header">
+        <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
+        <div class="type-icon">{_image_or_empty(base_icon, 'wiki')}</div>
+        <div class="help-title">碧蓝航线 Wiki</div>
+        <div class="help-subtitle">NoneBot2 指令速查</div>
+        <div class="help-badge">COMMAND</div>
+      </header>
+      <aside class="help-console">
+        <div class="console-label">COMMAND DECK</div>
+        <div class="console-title">舰队资料查询终端</div>
+        <div class="console-main">wiki</div>
+        <div class="console-copy">舰船 / 装备 / 关卡 / 建造 / 榜单</div>
+        <div class="quick-routes">
+          <div><span>01</span><b>wiki 拉菲</b><em>舰船属性</em></div>
+          <div><span>02</span><b>wiki 533 出处</b><em>装备来源</em></div>
+          <div><span>03</span><b>wiki 大建 轻池</b><em>模拟建造</em></div>
+        </div>
+        <div class="camp-strip">
+          {_image_or_empty(eagle, '白鹰')}
+          {_image_or_empty(royal, '皇家')}
+          {_image_or_empty(sakura, '重樱')}
+        </div>
+      </aside>
       <section class="command-grid">{cards}</section>
-      <div class="help-footer">装备名中的空格可以用 _ 代替 · 发送 wiki / 帮助 / 指令 可再次打开此页</div>
+      <div class="help-footer"><span>装备名中的空格可以用 _ 代替</span><span>发送 wiki / 帮助 / 指令 可再次打开此页</span></div>
     </main>
     """
     css = f"""
@@ -882,9 +916,7 @@ def _help_document() -> HtmlRenderDocument:
       width: {width}px;
       height: {height}px;
       overflow: hidden;
-      background:
-        linear-gradient(120deg, rgba(245,210,58,.9), rgba(83,113,64,.85)),
-        #5f703a;
+      background: #071729;
       color: #fff;
     }}
     .help-bg {{
@@ -893,6 +925,35 @@ def _help_document() -> HtmlRenderDocument:
       background-image: {_css_url(background)};
       background-size: cover;
       background-position: center;
+      opacity: .98;
+    }}
+    .help-bg::after {{
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(7,17,34,.92) 0%, rgba(7,20,38,.66) 35%, rgba(8,20,36,.86) 100%),
+        linear-gradient(160deg, rgba(47,175,216,.22), transparent 46%),
+        linear-gradient(22deg, transparent 0 55%, rgba(218,181,78,.28) 55% 61%, transparent 61%);
+    }}
+    .rarity-sheen {{
+      position: absolute;
+      inset: 0;
+      background-image: {_css_url(rarity_sheen)};
+      background-size: cover;
+      background-position: center;
+      opacity: .16;
+      mix-blend-mode: screen;
+    }}
+    .help-grid-lines {{
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(rgba(118,202,232,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(118,202,232,.08) 1px, transparent 1px);
+      background-size: 80px 80px;
+      opacity: .72;
+      mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
     }}
     .camp-mark {{
       position: absolute;
@@ -907,10 +968,37 @@ def _help_document() -> HtmlRenderDocument:
       height: 170px;
       object-fit: contain;
     }}
+    .camp-watermark {{
+      position: absolute;
+      left: -78px;
+      top: -82px;
+      width: 370px;
+      height: 358px;
+      opacity: .16;
+      filter: drop-shadow(0 8px 20px rgba(0,0,0,.45));
+    }}
+    .camp-watermark img {{
+      width: 370px;
+      height: 358px;
+      object-fit: contain;
+    }}
+    .help-header {{
+      position: absolute;
+      left: 42px;
+      top: 26px;
+      width: 1196px;
+      height: 88px;
+      border-top: 2px solid rgba(240,248,255,.92);
+      border-bottom: 1px solid rgba(240,248,255,.7);
+      background:
+        linear-gradient(90deg, rgba(5,13,25,.76), rgba(25,61,82,.35) 46%, rgba(218,181,78,.13)),
+        linear-gradient(180deg, rgba(255,255,255,.11), transparent);
+      box-shadow: 0 16px 38px rgba(0,0,0,.24);
+    }}
     .title-frame {{
       position: absolute;
-      left: 150px;
-      top: 16px;
+      left: 18px;
+      top: -4px;
       width: 301px;
       height: 94px;
     }}
@@ -921,8 +1009,8 @@ def _help_document() -> HtmlRenderDocument:
     }}
     .type-icon {{
       position: absolute;
-      left: 164px;
-      top: 41px;
+      left: 32px;
+      top: 21px;
       width: 60px;
       height: 60px;
     }}
@@ -934,86 +1022,287 @@ def _help_document() -> HtmlRenderDocument:
     }}
     .help-title {{
       position: absolute;
-      left: 235px;
-      top: 48px;
-      width: 210px;
-      text-align: center;
-      font-size: 20px;
-      line-height: 28px;
-      text-shadow: 0 2px 2px rgba(0,0,0,.65);
+      left: 116px;
+      top: 18px;
+      width: 360px;
+      font-size: 34px;
+      line-height: 38px;
+      font-weight: 700;
+      text-shadow: 0 3px 0 rgba(0,0,0,.55), 0 0 16px rgba(90,210,255,.28);
     }}
     .help-subtitle {{
       position: absolute;
-      left: 235px;
-      top: 78px;
-      width: 210px;
-      text-align: center;
-      font-size: 12px;
-      line-height: 18px;
-      color: rgba(255,255,255,.9);
+      left: 119px;
+      top: 57px;
+      width: 360px;
+      font-size: 16px;
+      line-height: 20px;
+      color: rgba(220,245,255,.92);
       text-shadow: 0 1px 2px rgba(0,0,0,.7);
+    }}
+    .help-badge {{
+      position: absolute;
+      right: 26px;
+      top: 22px;
+      width: 160px;
+      height: 40px;
+      border: 1px solid rgba(255,255,255,.74);
+      background: rgba(5,13,25,.45);
+      color: #f6d36c;
+      font-size: 22px;
+      line-height: 38px;
+      text-align: center;
+      font-weight: 700;
+      box-shadow: inset 0 0 20px rgba(93,211,255,.12);
+    }}
+    .help-console {{
+      position: absolute;
+      left: 50px;
+      top: 142px;
+      width: 328px;
+      height: 486px;
+      padding: 24px 22px 20px;
+      border: 1px solid rgba(240,248,255,.72);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.04)),
+        linear-gradient(135deg, rgba(29,102,132,.72), rgba(10,20,36,.78));
+      box-shadow: 0 18px 42px rgba(0,0,0,.32), inset 0 0 0 1px rgba(92,210,255,.12);
+    }}
+    .help-console::before {{
+      content: "";
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      right: 16px;
+      height: 4px;
+      background: linear-gradient(90deg, #53d7ff, #f1cf67 54%, transparent);
+    }}
+    .console-label {{
+      margin-top: 8px;
+      color: #67dfff;
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 700;
+    }}
+    .console-title {{
+      margin-top: 2px;
+      color: rgba(255,255,255,.92);
+      font-size: 25px;
+      line-height: 34px;
+      font-weight: 700;
+    }}
+    .console-main {{
+      margin-top: 18px;
+      height: 104px;
+      border-top: 1px solid rgba(255,255,255,.65);
+      border-bottom: 1px solid rgba(255,255,255,.48);
+      color: #fff;
+      font-size: 76px;
+      line-height: 100px;
+      font-weight: 700;
+      text-shadow: 0 5px 0 rgba(0,0,0,.42), 0 0 28px rgba(83,215,255,.34);
+    }}
+    .console-copy {{
+      padding: 12px 0 16px;
+      color: rgba(226,246,255,.88);
+      font-size: 18px;
+      line-height: 26px;
+    }}
+    .quick-routes {{
+      border-top: 1px solid rgba(255,255,255,.36);
+    }}
+    .quick-routes div {{
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      grid-template-rows: 24px 19px;
+      min-height: 48px;
+      padding: 8px 0 5px;
+      border-bottom: 1px solid rgba(255,255,255,.18);
+    }}
+    .quick-routes span {{
+      grid-row: 1 / 3;
+      color: #f5d777;
+      font-size: 18px;
+      line-height: 38px;
+      font-weight: 700;
+    }}
+    .quick-routes b {{
+      min-width: 0;
+      color: #fff;
+      font-size: 20px;
+      line-height: 24px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+    .quick-routes em {{
+      color: rgba(207,238,250,.78);
+      font-size: 15px;
+      line-height: 19px;
+      font-style: normal;
+    }}
+    .camp-strip {{
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 54px;
+      border-top: 1px solid rgba(255,255,255,.28);
+    }}
+    .camp-strip img, .camp-strip .empty-image {{
+      width: 52px;
+      height: 50px;
+      object-fit: contain;
+      opacity: .88;
     }}
     .command-grid {{
       position: absolute;
-      left: 60px;
-      top: 140px;
-      width: 1160px;
+      left: 410px;
+      top: 142px;
+      width: 818px;
       display: grid;
-      grid-template-columns: repeat(2, 570px);
-      gap: 14px 20px;
+      grid-template-columns: repeat(2, 400px);
+      gap: 18px 18px;
+      align-items: start;
     }}
     .help-section {{
-      background: rgba(100,100,100,{ALPHA_50});
-      border: 1px solid rgba(255,255,255,.95);
+      position: relative;
+      overflow: hidden;
+      min-height: 176px;
+      border: 1px solid rgba(232,246,255,.76);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03)),
+        rgba(9,22,38,.72);
+      box-shadow: 0 14px 32px rgba(0,0,0,.28), inset 0 0 0 1px rgba(88,202,235,.12);
+    }}
+    .help-section::before {{
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 6px;
+      height: 100%;
+      background: linear-gradient(#55d9ff, #f4d36f);
+    }}
+    .help-section::after {{
+      content: "";
+      position: absolute;
+      right: -46px;
+      top: -50px;
+      width: 160px;
+      height: 160px;
+      border: 1px solid rgba(255,255,255,.14);
+      transform: rotate(45deg);
     }}
     .help-section-title {{
-      height: 36px;
-      padding: 3px 14px;
-      background: rgba(0,0,0,{ALPHA_127});
-      color: #ffff00;
-      font-size: 22px;
-      line-height: 30px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 54px;
+      padding: 8px 14px 8px 58px;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,.48), rgba(20,72,98,.28), transparent),
+        rgba(0,0,0,{ALPHA_127});
+      color: #ffffff;
+      font-size: 24px;
+      line-height: 32px;
+      font-weight: 700;
+      text-shadow: 0 2px 2px rgba(0,0,0,.6);
+    }}
+    .section-index {{
+      position: absolute;
+      right: 16px;
+      top: 8px;
+      color: rgba(246,212,111,.9);
+      font-size: 18px;
+      line-height: 24px;
       font-weight: 700;
     }}
+    .section-icon {{
+      position: absolute;
+      left: 15px;
+      top: 9px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,.5));
+    }}
+    .section-icon img, .section-icon .empty-image {{
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      font-size: 10px;
+    }}
     .help-row {{
-      display: grid;
-      grid-template-columns: 250px 1fr;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
       min-height: 34px;
-      border-top: 1px solid rgba(255,255,255,.75);
-      background: rgba(50,50,50,{ALPHA_127});
-      font-size: 19px;
+      padding: 0 12px 0 16px;
+      border-top: 1px solid rgba(255,255,255,.18);
+      background: rgba(8,18,31,.42);
+      font-size: 18px;
       line-height: 28px;
     }}
+    .help-row:nth-child(odd) {{
+      background: rgba(34,78,101,.24);
+    }}
     .help-command {{
-      padding: 3px 12px;
+      min-width: 0;
+      flex: 1 1 auto;
+      padding-right: 12px;
       color: #fff;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0,0,0,.58);
     }}
     .help-desc {{
-      padding: 3px 12px;
-      color: #ffff00;
+      flex: 0 0 108px;
+      min-width: 108px;
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid rgba(246,212,111,.5);
+      background: rgba(246,212,111,.12);
+      color: #f8dc77;
       text-align: right;
       white-space: nowrap;
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 700;
     }}
     .help-footer {{
       position: absolute;
-      left: 60px;
-      bottom: 28px;
-      width: 1160px;
-      height: 38px;
-      padding: 4px 18px;
-      background: rgba(0,0,0,{ALPHA_127});
-      border: 1px solid rgba(255,255,255,.9);
+      left: 50px;
+      bottom: 30px;
+      width: 1178px;
+      height: 42px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 22px;
+      background:
+        linear-gradient(90deg, rgba(85,217,255,.18), rgba(0,0,0,.46), rgba(246,212,111,.18)),
+        rgba(0,0,0,{ALPHA_127});
+      border: 1px solid rgba(255,255,255,.72);
       color: #fff;
       font-size: 20px;
-      line-height: 29px;
-      text-align: center;
+      line-height: 40px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.22);
     }}
     """
     return HtmlRenderDocument(_page("碧蓝航线 Wiki 帮助", body, css, width, height), width, height)
 
 
-def _help_section(title: str, rows: list[tuple[str, str]]) -> str:
+def _help_section(index: int, title: str, icon: str, rows: list[tuple[str, str]]) -> str:
     rendered_rows = "".join(
         "<div class='help-row'>"
         f"<div class='help-command'>{_e(command)}</div>"
@@ -1023,7 +1312,11 @@ def _help_section(title: str, rows: list[tuple[str, str]]) -> str:
     )
     return f"""
     <section class="help-section">
-      <div class="help-section-title">{_e(title)}</div>
+      <div class="help-section-title">
+        <div class="section-icon">{_image_or_empty(icon, title)}</div>
+        <span>{_e(title)}</span>
+        <div class="section-index">0{index}</div>
+      </div>
       {rendered_rows}
     </section>
     """
