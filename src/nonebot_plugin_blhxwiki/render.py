@@ -92,6 +92,9 @@ async def render_to_png_bytes(data: Data) -> bytes:
 
 
 def _html_renderer():
+    from nonebot import require
+
+    require("nonebot_plugin_htmlrender")
     from nonebot_plugin_htmlrender import html_to_pic
 
     return html_to_pic
