@@ -199,9 +199,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     from_rows = _ship_from_rows(data)
     equip_table = _ship_equip_efficiency_table(data)
 
-    attr_cells = "".join(
-        _ship_attr_cell(index, label, value) for index, (label, value) in enumerate(attrs, start=1)
-    )
+    attr_cells = "".join(_ship_attr_cell(index, label, value) for index, label, value in attrs)
     body = f"""
     <main class="ship-card">
       <div class="ship-bg"></div>
@@ -1188,25 +1186,25 @@ def _image_height(path: Path, default: int) -> int:
     return size[1] if size is not None else default
 
 
-def _ship_attrs(data: ShipAttrData) -> list[tuple[str, str]]:
+def _ship_attrs(data: ShipAttrData) -> list[tuple[int, str, str]]:
     values = [
-        ("耐久", data.naijiu),
-        ("装甲", data.zhuangjia + "装甲" if data.zhuangjia else ""),
-        ("装填", data.zhuangtian),
-        ("炮击", data.paoji),
-        ("雷击", data.leiji),
-        ("机动", data.jidong),
-        ("防空", data.fangkong),
-        ("航空", data.hangkong),
-        ("命中", data.mingzhong),
-        ("反潜", data.fanqian),
-        ("氧气", data.yangqi),
-        ("弹药量", data.danyao),
-        ("航速", data.hangsu),
-        ("幸运", data.xingyun),
-        ("消耗", data.xiaohao),
+        (1, "耐久", data.naijiu),
+        (2, "装甲", data.zhuangjia + "装甲" if data.zhuangjia else ""),
+        (3, "装填", data.zhuangtian),
+        (4, "炮击", data.paoji),
+        (5, "雷击", data.leiji),
+        (6, "机动", data.jidong),
+        (7, "防空", data.fangkong),
+        (8, "航空", data.hangkong),
+        (9, "命中", data.mingzhong),
+        (10, "反潜", data.fanqian),
+        (11, "氧气", data.yangqi),
+        (12, "弹药量", data.danyao),
+        (13, "航速", data.hangsu),
+        (14, "幸运", data.xingyun),
+        (15, "消耗", data.xiaohao),
     ]
-    return [(label, value.split("→")[-1]) for label, value in values if value]
+    return [(index, label, value.split("→")[-1]) for index, label, value in values if value]
 
 
 def _ship_attr_cell(index: int, label: str, value: str) -> str:

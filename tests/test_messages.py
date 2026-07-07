@@ -170,6 +170,17 @@ def test_render_html_keeps_legacy_component_coordinates():
     assert "max-width: 230px;" not in ship_equip_html
 
 
+def test_ship_attr_icons_keep_legacy_attribute_indexes(monkeypatch):
+    def fake_asset_url(*parts: str) -> str:
+        return "/".join(parts)
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.render._asset_url", fake_asset_url)
+    html = build_render_document(ShipAttrData(name="拉菲", xiaohao="13")).html
+
+    assert "image/icon/ship/attr_15.png" in html
+    assert "image/icon/ship/attr_1.png" not in html
+
+
 @pytest.mark.asyncio
 async def test_build_text_message():
     message = await build_message(TextData(text="测试"), ["wiki", "help"], user_id=123)
