@@ -115,15 +115,14 @@ async def update_ship_icon(fetch_text=get_text, fetch_bytes=get_bytes) -> int:
 
 async def update_ship_tech_points(fetch_text=get_text) -> int:
     doc = BeautifulSoup(await fetch_text(TECH_POINTS_URL, use_cache=False), "html.parser")
-    filter_tables = doc.select("table")
+    filter_rows = _ship_tech_filter_rows(doc)
     ship_rows = doc.select("#CardSelectTr > tbody > tr")
-    if len(filter_tables) <= 13 or not ship_rows:
-        return 0
-    filter_rows = filter_tables[13].select("tr")
-    if len(filter_rows) <= 8:
+    if len(filter_rows) <= 8 or not ship_rows:
         return 0
     ship_classes = [text_of(item) for item in filter_rows[0].select("td > li")]
     tech_classes = [text_of(item) for item in filter_rows[8].select("td > li")]
+    if not ship_classes or not tech_classes:
+        return 0
     tech_map: dict[str | None, dict[str | None, list[list[str]]]] = {}
     for index, ship_class in enumerate(ship_classes):
         if index > 1:
@@ -156,6 +155,16 @@ async def update_ship_tech_points(fetch_text=get_text) -> int:
         constants.ship_tech_points_map.clear()
         constants.ship_tech_points_map.update(tech_map)
     return count
+
+
+def _ship_tech_filter_rows(doc: BeautifulSoup):
+    table = doc.select_one("table.FilterTable")
+    if table:
+        rows = table.select("tr")
+        if rows:
+            return rows
+    tables = doc.select("table")
+    return tables[13].select("tr") if len(tables) > 13 else []
 
 
 def _dedupe_names(values) -> list[str]:

@@ -139,16 +139,17 @@ async def test_update_ship_tech_points_rebuilds_runtime_table():
     old_ship_classes = list(constants.ship_class_list)
     old_tech_classes = list(constants.tech_class_list)
     old_map = dict(constants.ship_tech_points_map)
-    empty_tables = "<table></table>" * 13
+    empty_tables = "<table></table>" * 12
 
     async def fetch(url: str, use_cache: bool = True) -> str:
         return f"""
         {empty_tables}
-        <table>
+        <table class="FilterTable">
           <tr><td><li>全部</li><li>先锋</li><li>驱逐</li></td></tr>
           <tr></tr><tr></tr><tr></tr><tr></tr><tr></tr><tr></tr><tr></tr>
           <tr><td><li>炮击</li><li>雷击</li></td></tr>
         </table>
+        <table class="fleetTechBonusTable"></table>
         <table id="CardSelectTr"><tbody>
           <tr></tr><tr></tr>
           <tr data-param1="驱逐,白鹰" data-param2="稀有" data-param9="炮击" data-param10="雷击">
