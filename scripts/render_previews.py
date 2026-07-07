@@ -202,7 +202,7 @@ async def main() -> None:
         ],
         special_equip_list=[
             ShipSpecialEquipData(
-                list=[EquipIcon("勇敢的美梦枕", ""), EquipIcon("维修工具", "")],
+                list=[EquipIcon("维修工具", ""), EquipIcon("高性能舵机", "")],
                 msg="拉菲专属兵装优先，缺少时使用通用生存装过渡。",
                 recommender="伊莉丝",
             )

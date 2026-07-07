@@ -159,7 +159,12 @@ def test_render_html_keeps_legacy_component_coordinates():
 
     ship_equip_html = build_render_document(ShipEquipData()).html
     assert "width: 2170px;" in ship_equip_html
-    assert "margin-left: 10px;" in ship_equip_html
+    assert "position: relative;" in ship_equip_html
+    assert "top: 40px;" in ship_equip_html
+    assert "left: var(--x);" in ship_equip_html
+    assert "right: var(--pic-right);" in ship_equip_html
+    assert "left: 1870px;" in ship_equip_html
+    assert "margin-left: 100px;" in ship_equip_html
     assert "max-width: 230px;" not in ship_equip_html
 
 

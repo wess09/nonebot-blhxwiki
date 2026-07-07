@@ -977,21 +977,31 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
 
 def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
     width = 6 * 350 + 7 * 10
-    max_rows = max((len(items) for items in data.equip_lists), default=0)
-    height = max(120, 50 * max_rows + 60 + len(data.special_equip_list) * 120)
-    columns = "".join(_ship_equip_column(items) for items in data.equip_lists if items)
+    columns_with_x: list[tuple[int, list[EquipLabelData]]] = []
+    box_x = 10
+    normal_end = 40
+    for items in data.equip_lists:
+        if not items:
+            continue
+        columns_with_x.append((box_x, items))
+        normal_end = max(normal_end, 40 + 50 * len(items))
+        box_x += 360
+    special_height = sum(_ship_special_equip_height(item) for item in data.special_equip_list)
+    height = max(120, normal_end + 10, normal_end + special_height)
+    columns = "".join(_ship_equip_column(x, items) for x, items in columns_with_x)
     specials = "".join(_ship_special_equip(item) for item in data.special_equip_list)
     body = f"""
     <main class="ship-equip-card">
       <div class="ship-equip-title">萌新可以不看文字，直接按表中顺序，以此寻找有的装备，就可以随便用。另外，除设备外灰色背景代表下半段装备比上半部分低一档，每半段装备差距不大</div>
-      <section class="equip-columns">{columns}</section>
+      {columns}
       <section class="specials">{specials}</section>
     </main>
     """
     css = f"""
     .ship-equip-card {{
+      position: relative;
       width: {width}px;
-      min-height: {height}px;
+      height: {height}px;
       padding: 0;
       background: white;
       color: black;
@@ -1004,13 +1014,10 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       line-height: 25px;
       color: black;
     }}
-    .equip-columns {{
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      margin-left: 10px;
-    }}
     .equip-column {{
+      position: absolute;
+      left: var(--x);
+      top: 40px;
       width: 350px;
     }}
     .equip-label {{
@@ -1039,28 +1046,45 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       white-space: nowrap;
     }}
     .equip-label img {{
-      position: relative;
-      float: right;
+      position: absolute;
+      right: var(--pic-right);
+      top: 5px;
       width: 40px;
       height: 40px;
-      margin: 5px 3px 0 0;
       object-fit: contain;
     }}
+    .specials {{
+      position: absolute;
+      left: 0;
+      top: {normal_end}px;
+      width: {width}px;
+    }}
     .special-row {{
-      margin-top: 10px;
-      border-top: 2px solid #333;
+      margin: 8px 10px 0;
+      border-top: 1px solid #333;
       color: black;
       font-size: 20px;
-      line-height: 28px;
+      line-height: 24px;
       padding-top: 2px;
     }}
     .special-head, .special-reason {{
-      display: grid;
-      grid-template-columns: 90px 1fr 260px;
-      gap: 0;
-      align-items: start;
+      position: relative;
+      min-height: 42px;
+    }}
+    .special-head > div:first-child,
+    .special-reason > div:first-child {{
+      position: absolute;
+      left: 0;
+      top: 10px;
+    }}
+    .special-head > div:last-child {{
+      position: absolute;
+      left: 1870px;
+      top: 10px;
     }}
     .special-icons {{
+      margin-left: 100px;
+      max-width: 1770px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1079,7 +1103,8 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       object-fit: contain;
     }}
     .reason-text {{
-      grid-column: 2 / 4;
+      margin-left: 100px;
+      width: 1970px;
     }}
     """
     return HtmlRenderDocument(_page("配装推荐", body, css, width, height), width, height)
@@ -1365,20 +1390,31 @@ def _drop_item(item) -> str:
     return f"<span class='drop-item'>{icon}<span style='color:{color}'>{_e(item.name)}</span></span>"
 
 
-def _ship_equip_column(items: list[EquipLabelData]) -> str:
+def _ship_equip_column(x: int, items: list[EquipLabelData]) -> str:
     labels = []
     for index, item in enumerate(items):
         labels.append(_ship_equip_label(item, header=index == 0))
-    return "<div class='equip-column'>" + "".join(labels) + "</div>"
+    return f"<section class='equip-column' style='--x:{x}px'>" + "".join(labels) + "</section>"
 
 
 def _ship_equip_label(item: EquipLabelData, *, header: bool) -> str:
-    pics = "".join(f"<img src='{_image_url(pic)}' alt=''>" for pic in item.pics if _image_url(pic))
+    pics = "".join(
+        f"<img src='{_image_url(pic)}' alt='' style='--pic-right:{3 + index * 43}px'>"
+        for index, pic in enumerate(item.pics)
+        if _image_url(pic)
+    )
     return (
         f"<div class='equip-label {'header' if header else ''}' "
         f"style='--bg:{_e(item.bg_color)};--font:{_e(item.font_color)}'>"
         f"<span>{_e(item.text)}</span>{pics}</div>"
     )
+
+
+def _ship_special_equip_height(item) -> int:
+    icon_text_len = sum(len(icon.name) * 20 + 46 for icon in item.list if icon.name != "红叉叉图标")
+    icon_rows = max(1, icon_text_len // 1770 + 1)
+    reason_rows = max(1, len(item.msg) * 20 // 1970 + 1)
+    return 8 + 2 + icon_rows * 42 + reason_rows * 24 + 10
 
 
 def _ship_special_equip(item) -> str:
