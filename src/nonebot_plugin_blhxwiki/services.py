@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-import shutil
 from pathlib import Path
 from typing import NamedTuple
 
@@ -349,7 +348,9 @@ def set_group_ban(target: list[str], group: str, enabled: bool) -> None:
 
 def clear_directory(path: Path) -> None:
     if path.exists() and path.is_dir():
-        shutil.rmtree(path)
+        for item in path.rglob("*"):
+            if item.is_file():
+                item.unlink()
     path.mkdir(parents=True, exist_ok=True)
 
 

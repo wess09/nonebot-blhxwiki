@@ -143,6 +143,9 @@ def test_wikiconfig_service_toggles_and_clear(isolated_configs):
     group_id = 42
     (isolated_configs.common.ship_output_path / "old.txt").write_text("x")
     (isolated_configs.common.equip_output_path / "old.txt").write_text("x")
+    nested = isolated_configs.common.ship_output_path / "nested"
+    nested.mkdir()
+    (nested / "old.txt").write_text("x")
     assert handle_wikiconfig_parts([], group_id) == "请输入配置子命令喵"
     assert handle_wikiconfig_parts(["舰船装备详情", "true"], group_id) == "设置成功喵"
     assert isolated_configs.wiki.ship_equip_efficiency_on is True
@@ -155,7 +158,9 @@ def test_wikiconfig_service_toggles_and_clear(isolated_configs):
     assert handle_wikiconfig_parts(["涩涩", "true"], group_id) == "设置成功喵"
     assert str(group_id) in isolated_configs.wiki.setu_list
     assert handle_wikiconfig_parts(["clear"], group_id) == "缓存清除成功喵"
-    assert not any(isolated_configs.common.ship_output_path.iterdir())
+    assert not any(item.is_file() for item in isolated_configs.common.ship_output_path.rglob("*"))
+    assert nested.exists()
+    assert not any(nested.iterdir())
     assert handle_wikiconfig_parts(["未知"], group_id) == "未知配置子命令喵"
 
 
