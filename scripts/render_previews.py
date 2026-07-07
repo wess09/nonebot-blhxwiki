@@ -96,14 +96,14 @@ async def main() -> None:
     )
 
     special = SpecialEquipData(
-        name="勇敢的美梦枕",
+        name="维修工具",
         owner="拉菲",
         level=4,
         tno=3,
         attr=(
-            "炮击:12\n"
-            "雷击:20\n"
-            "\t描述:拉菲装备时，战斗中自身炮击、雷击、装填属性提高。"
+            "耐久:500\n"
+            "机动:10\n"
+            "\t描述:拉菲装备时，战斗中自身耐久、机动属性提高。"
         ),
         use="驱逐",
     )
