@@ -390,9 +390,23 @@ async def test_images_data_local_and_remote(monkeypatch, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_audio_and_auto_reply_messages(tmp_path):
+async def test_audio_and_auto_reply_messages(monkeypatch, tmp_path):
     assert "没有此语音" in str(await data_to_message(AudioData(url=None)))
-    assert "record" in str(await data_to_message(AudioData(url="https://example.com/a.mp3")))
+
+    async def fake_get_bytes(url):
+        assert url == "https://example.com/a.mp3"
+        return b"audio"
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.messages.get_bytes", fake_get_bytes)
+    remote_record = await data_to_message(AudioData(url="https://example.com/a.mp3"))
+    assert remote_record[0].type == "record"
+    assert remote_record[0].data["file"] == "base64://YXVkaW8="
+
+    async def fail_get_bytes(url):
+        return None
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.messages.get_bytes", fail_get_bytes)
+    assert "语音下载失败QAQ" in str(await data_to_message(AudioData(url="https://example.com/a.mp3")))
 
     image_file = tmp_path / "reply.png"
     Image.new("RGBA", (2, 2), (0, 255, 0, 255)).save(image_file)

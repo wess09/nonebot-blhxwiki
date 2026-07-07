@@ -10,6 +10,7 @@ from PIL import Image
 from .constants import MESSAGE_PARSE_ERROR, SEARCH_URL
 from .images import load_image_bytes, maybe_reduce_image_bytes
 from .images import image_to_bytes
+from .http import get_bytes
 from .models import (
     AudioData,
     AutoReplyData,
@@ -65,7 +66,10 @@ async def data_to_message(data: Data) -> Message:
         if data.url is None:
             return Message("该舰娘没有此语音哦~")
         if data.url.startswith("http"):
-            return Message(MessageSegment.record(data.url))
+            audio = await get_bytes(data.url)
+            if audio is None:
+                return Message("语音下载失败QAQ")
+            return Message(MessageSegment.record(audio))
         return Message(MessageSegment.record(Path(data.url)))
     if isinstance(data, AutoReplyData):
         return await auto_reply_to_message(data.msg)
