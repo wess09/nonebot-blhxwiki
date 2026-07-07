@@ -8,7 +8,9 @@ from typing import Any
 
 import yaml
 
-from .constants import ALIAS_MAPS
+from . import constants
+
+ALIAS_MAPS = constants.ALIAS_MAPS
 
 
 def _driver_config_value(name: str) -> Any:
@@ -111,6 +113,10 @@ class CommonPaths:
     def config_path(self) -> Path:
         return self.root / "config"
 
+    @property
+    def runtime_name_list_path(self) -> Path:
+        return self.config_path / "RuntimeNameList.yml"
+
     def ensure_runtime_dirs(self) -> None:
         for path in (
             self.output_path,
@@ -137,6 +143,51 @@ def save_yaml_map(file: Path, values: dict[str, Any]) -> None:
     file.parent.mkdir(parents=True, exist_ok=True)
     with file.open("w", encoding="utf-8") as stream:
         yaml.safe_dump(values, stream, allow_unicode=True, sort_keys=False)
+
+
+def load_runtime_name_lists(common: CommonPaths) -> None:
+    values = load_yaml_map(common.runtime_name_list_path)
+    ship_list = _dedupe_string_list(values.get("ship_list"))
+    equip_list = _dedupe_string_list(values.get("equip_list"))
+    changed = False
+    if ship_list:
+        constants.SHIP_LIST[:] = ship_list
+        changed = True
+    if equip_list:
+        constants.EQUIP_LIST[:] = equip_list
+        changed = True
+    if changed:
+        rebuild_name_list()
+
+
+def save_runtime_name_lists(common: CommonPaths) -> None:
+    save_yaml_map(
+        common.runtime_name_list_path,
+        {
+            "ship_list": list(constants.SHIP_LIST),
+            "equip_list": list(constants.EQUIP_LIST),
+        },
+    )
+
+
+def rebuild_name_list() -> None:
+    constants.NAME_LIST[:] = constants.SHIP_LIST + constants.EQUIP_LIST + constants.OTHER_LIST
+
+
+def _dedupe_string_list(value: Any) -> list[str]:
+    if not isinstance(value, (list, tuple)):
+        return []
+    names: list[str] = []
+    seen: set[str] = set()
+    for item in value:
+        if item is None:
+            continue
+        name = str(item).strip()
+        if not name or name in seen:
+            continue
+        names.append(name)
+        seen.add(name)
+    return names
 
 
 def read_string(values: dict[str, Any], key: str, default: str) -> str:
@@ -480,6 +531,7 @@ class ConfigStore:
 
     def load_all(self) -> None:
         self.common.ensure_runtime_dirs()
+        load_runtime_name_lists(self.common)
         self.alias.load(self.common)
         self.command.load(self.common)
         self.wiki.load(self.common)

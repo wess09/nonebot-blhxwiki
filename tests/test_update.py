@@ -1,6 +1,7 @@
 import pytest
 
 from nonebot_plugin_blhxwiki import constants, draw_data
+from nonebot_plugin_blhxwiki.config import load_runtime_name_lists
 from nonebot_plugin_blhxwiki.update import (
     EQUIP_LIST_URL,
     NORMAL_POOL_URL,
@@ -14,7 +15,7 @@ from nonebot_plugin_blhxwiki.update import (
 
 
 @pytest.mark.asyncio
-async def test_update_name_lists_rebuilds_search_constants(monkeypatch):
+async def test_update_name_lists_rebuilds_search_constants(monkeypatch, isolated_configs):
     old_ship = list(constants.SHIP_LIST)
     old_equip = list(constants.EQUIP_LIST)
     old_names = list(constants.NAME_LIST)
@@ -34,12 +35,23 @@ async def test_update_name_lists_rebuilds_search_constants(monkeypatch):
         return """
         <div class="panel-body tab-content">
           <a title="测试 装备"></a>
+          <a title="测试 装备"></a>
         </div>
         """
 
     try:
         assert await update_ship_name_list(fetch_ship) == 1
         assert await update_equip_name_list(fetch_equip) == 1
+        assert constants.SHIP_LIST == ["测试_舰娘"]
+        assert constants.EQUIP_LIST == ["测试_装备"]
+        assert constants.NAME_LIST[:2] == ["测试_舰娘", "测试_装备"]
+        assert isolated_configs.common.runtime_name_list_path.exists()
+
+        constants.SHIP_LIST[:] = []
+        constants.EQUIP_LIST[:] = []
+        constants.NAME_LIST[:] = []
+        load_runtime_name_lists(isolated_configs.common)
+
         assert constants.SHIP_LIST == ["测试_舰娘"]
         assert constants.EQUIP_LIST == ["测试_装备"]
         assert constants.NAME_LIST[:2] == ["测试_舰娘", "测试_装备"]

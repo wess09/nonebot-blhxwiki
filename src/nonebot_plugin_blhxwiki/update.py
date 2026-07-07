@@ -3,7 +3,7 @@ from __future__ import annotations
 from bs4 import BeautifulSoup
 
 from . import constants, draw_data
-from .config import configs
+from .config import configs, rebuild_name_list, save_runtime_name_lists
 from .http import get_bytes, get_text
 from .models import normalize_wiki_image_url, text_of
 
@@ -29,27 +29,29 @@ async def update_all() -> str:
 
 async def update_ship_name_list(fetch_text=get_text) -> int:
     doc = BeautifulSoup(await fetch_text(SHIP_LIST_URL, use_cache=False), "html.parser")
-    names = [
+    names = _dedupe_names(
         str(link.get("title", "")).replace(" ", "_").lower()
         for link in doc.select('div[id="CardSelectTr"] span[class="jntj-4"] a')
         if link.get("title")
-    ]
+    )
     if names:
         constants.SHIP_LIST[:] = names
-        _rebuild_name_list()
+        rebuild_name_list()
+        save_runtime_name_lists(configs.common)
     return len(names)
 
 
 async def update_equip_name_list(fetch_text=get_text) -> int:
     doc = BeautifulSoup(await fetch_text(EQUIP_LIST_URL, use_cache=False), "html.parser")
-    names = [
+    names = _dedupe_names(
         str(link.get("title", "")).replace(" ", "_").lower()
         for link in doc.select("div.panel-body.tab-content a")
         if link.get("title")
-    ]
+    )
     if names:
         constants.EQUIP_LIST[:] = names
-        _rebuild_name_list()
+        rebuild_name_list()
+        save_runtime_name_lists(configs.common)
     return len(names)
 
 
@@ -137,5 +139,13 @@ async def update_ship_tech_points(fetch_text=get_text) -> int:
     return count
 
 
-def _rebuild_name_list() -> None:
-    constants.NAME_LIST[:] = constants.SHIP_LIST + constants.EQUIP_LIST + constants.OTHER_LIST
+def _dedupe_names(values) -> list[str]:
+    names: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        name = str(value).strip()
+        if not name or name in seen:
+            continue
+        names.append(name)
+        seen.add(name)
+    return names
