@@ -81,6 +81,29 @@ async def test_update_equip_name_list_returns_unique_count(isolated_configs):
     assert await update_equip_name_list(fetch) == 2
 
 
+@pytest.mark.asyncio
+async def test_update_equip_name_list_collects_all_tabs(isolated_configs):
+    async def fetch(url: str, use_cache: bool = True) -> str:
+        assert url == EQUIP_LIST_URL
+        assert use_cache is False
+        return """
+        <div class="panel-body tab-content">
+          <div class="tab-pane active">
+            <a title="白鹰 装备"></a>
+          </div>
+          <div class="tab-pane">
+            <a title="重樱 装备"></a>
+          </div>
+          <div class="tab-pane">
+            <a title="特殊 兵装"></a>
+          </div>
+        </div>
+        """
+
+    assert await update_equip_name_list(fetch) == 3
+    assert constants.EQUIP_LIST == ["白鹰_装备", "重樱_装备", "特殊_兵装"]
+
+
 def test_format_name_list_update_mentions_page_duplicates():
     msg = _format_name_list_update(
         "装备词条",

@@ -1,6 +1,10 @@
 from nonebot_plugin_blhxwiki import constants
 from nonebot_plugin_blhxwiki import config_reload
-from nonebot_plugin_blhxwiki.config import ConfigStore, _first_existing_data_root, save_yaml_map
+from nonebot_plugin_blhxwiki.config import (
+    ConfigStore,
+    _first_existing_data_root,
+    save_yaml_map,
+)
 
 
 def test_config_store_creates_default_yaml(tmp_path):
@@ -69,6 +73,44 @@ def test_config_store_loads_runtime_name_lists(tmp_path):
         constants.SHIP_LIST[:] = old_ship
         constants.EQUIP_LIST[:] = old_equip
         constants.NAME_LIST[:] = old_names
+
+
+def test_config_store_autoloads_cloned_resource_pack_runtime_names(tmp_path, monkeypatch):
+    old_ship = list(constants.SHIP_LIST)
+    old_equip = list(constants.EQUIP_LIST)
+    old_names = list(constants.NAME_LIST)
+    resource = tmp_path / "blhx-wiki"
+    (resource / "image").mkdir(parents=True)
+    (resource / "config").mkdir()
+    save_yaml_map(
+        resource / "config" / "RuntimeNameList.yml",
+        {
+            "ship_list": ["资源包舰娘"],
+            "equip_list": ["资源包装备", "零号协议密钥"],
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("BLHXWIKI_DATA_DIR", raising=False)
+
+    try:
+        store = ConfigStore()
+        store.load_all()
+
+        assert store.common.root == resource.resolve()
+        assert constants.SHIP_LIST == ["资源包舰娘"]
+        assert constants.EQUIP_LIST == ["资源包装备", "零号协议密钥"]
+        assert constants.NAME_LIST[:3] == ["资源包舰娘", "资源包装备", "零号协议密钥"]
+    finally:
+        constants.SHIP_LIST[:] = old_ship
+        constants.EQUIP_LIST[:] = old_equip
+        constants.NAME_LIST[:] = old_names
+
+
+def test_builtin_equip_list_tracks_current_wiki_snapshot():
+    assert len(constants.EQUIP_LIST) >= 800
+    assert "零号协议密钥" in constants.EQUIP_LIST
+    assert "兵装补给(航空)" in constants.EQUIP_LIST
+    assert "鏖杀公" in constants.EQUIP_LIST
 
 
 def test_config_hot_reload_detects_yaml_changes(isolated_configs):
