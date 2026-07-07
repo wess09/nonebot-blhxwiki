@@ -14,12 +14,13 @@
 | 本地皮肤原图、婚纱图、舰船原图路径解析 | `tests/test_parser.py` |
 | HTTP 文本/二进制缓存、缓存清理 | `tests/test_messages.py` |
 | OneBot 文本、图片、语音、自动回复消息构建 | `tests/test_messages.py` |
-| Pillow 信息卡渲染、BufferImagesData、图片工具 | `tests/test_messages.py` |
-| wiki 命令文本解析、无空格智能解析、别名添加 | `tests/test_handlers.py` |
-| `/wikiconfig` 清缓存、群功能开关、涩涩开关 | `tests/test_handlers.py` |
-| `/reply` set/reset/delete/list 生命周期 | `tests/test_handlers.py` |
+| HTML 信息卡渲染、预览图、BufferImagesData、图片工具 | `tests/test_messages.py`, `scripts/render_previews.py` |
+| wiki 命令文本解析、无空格智能解析、别名添加、戳一戳配置查询 | `tests/test_handlers.py` |
+| `/wikiconfig` 清缓存、群功能开关、涩涩开关、数据更新命令 | `tests/test_handlers.py`, `tests/test_update.py` |
+| `/reply` set/reset/delete/list 生命周期与图片段保存 | `tests/test_handlers.py` |
 | 模拟大建、活动池读取、概率校验、群禁用 | `tests/test_handlers.py` |
 | 猜老婆题目生成和消息构建 | `tests/test_handlers.py` |
+| 舰队科技筛选表与运行时数据刷新 | `tests/test_handlers.py`, `tests/test_update.py`, `tests/test_messages.py` |
 
 ## 验证命令
 
