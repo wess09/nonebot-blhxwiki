@@ -1,4 +1,4 @@
-from nonebot_plugin_blhxwiki.config import ConfigStore
+from nonebot_plugin_blhxwiki.config import ConfigStore, _first_existing_data_root
 
 
 def test_config_store_creates_default_yaml(tmp_path):
@@ -19,3 +19,11 @@ def test_alias_map_contains_builtin_and_user_alias(tmp_path):
 
     assert store.alias.alias_map["小加加"] == "萨拉托加"
     assert store.alias.alias_map["狗群主老婆"] == "天后"
+
+
+def test_data_root_detects_cloned_resource_pack(tmp_path):
+    resource = tmp_path / "blhx-wiki"
+    (resource / "image").mkdir(parents=True)
+    (resource / "config").mkdir()
+
+    assert _first_existing_data_root(tmp_path) == resource

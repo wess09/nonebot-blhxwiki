@@ -21,12 +21,22 @@ def _driver_config_value(name: str) -> Any:
 
 
 def _data_root() -> Path:
+    cwd = Path.cwd()
     configured = (
         _driver_config_value("blhxwiki_data_dir")
         or os.getenv("BLHXWIKI_DATA_DIR")
-        or Path.cwd() / "data" / "org.iris.wiki"
+        or _first_existing_data_root(cwd)
+        or cwd / "data" / "org.iris.wiki"
     )
     return Path(configured).expanduser().resolve()
+
+
+def _first_existing_data_root(cwd: Path) -> Path | None:
+    for name in ("blhx-wiki", "blhx_wiki"):
+        candidate = cwd / name
+        if (candidate / "image").is_dir() and (candidate / "config").is_dir():
+            return candidate
+    return None
 
 
 @dataclass(frozen=True)

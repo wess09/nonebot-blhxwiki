@@ -1,4 +1,6 @@
 blhx-wiki-mirai-plugin/
+blhx-wiki/
+blhx_wiki/
 .venv/
 __pycache__/
 *.py[cod]

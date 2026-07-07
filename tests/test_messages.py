@@ -23,7 +23,7 @@ from nonebot_plugin_blhxwiki.models import (
     StageData,
     TextData,
 )
-from nonebot_plugin_blhxwiki.render import build_render_document, render_to_png_bytes
+from nonebot_plugin_blhxwiki.render import build_render_document, render_to_png_bytes, _file_url
 from nonebot_plugin_blhxwiki.config import CommonPaths
 
 
@@ -61,6 +61,15 @@ def test_render_documents_keep_legacy_dimensions_and_surfaces():
         document = build_render_document(data)
         assert document.width == width
         assert marker in document.html
+
+
+def test_local_render_assets_are_embedded_as_data_uri(tmp_path):
+    asset = tmp_path / "asset.png"
+    asset.write_bytes(b"png-bytes")
+
+    url = _file_url(asset)
+
+    assert url.startswith("data:image/png;base64,")
 
 
 @pytest.mark.asyncio

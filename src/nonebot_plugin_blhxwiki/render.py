@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from html import escape
+import base64
+from mimetypes import guess_type
 from pathlib import Path
 from urllib.parse import quote
+import xml.etree.ElementTree as ET
 
 from .config import configs
 from .models import (
@@ -60,6 +63,16 @@ class HtmlRenderDocument:
     html: str
     width: int
     height: int
+
+
+@dataclass(frozen=True)
+class ShipArtPlacement:
+    url: str
+    left: int
+    top: int
+    width: int
+    height: int
+    fallback: bool = False
 
 
 def build_render_document(data: Data) -> HtmlRenderDocument:
@@ -176,7 +189,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     )
     title_frame = _asset_url("image", "icon", "ship", "title.png")
     type_icon = _asset_url("image", "icon", "ship", f"{data.type}.png")
-    ship_art = _best_ship_art(data)
+    ship_art = _ship_art_placement(data)
     attrs = _ship_attrs(data)
     skills = "".join(_ship_skill(skill) for skill in data.skill) or (
         "<div class='skill empty-skill'><div class='skill-detail'>暂无技能数据</div></div>"
@@ -190,7 +203,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     body = f"""
     <main class="ship-card">
       <div class="ship-bg"></div>
-      <div class="ship-art">{_image_or_empty(ship_art, data.name or '舰船立绘')}</div>
+      <div class="ship-art">{_image_or_empty(ship_art.url, data.name or '舰船立绘')}</div>
       <div class="camp-icon">{_image_or_empty(camp_icon, camp)}</div>
       <div class="title-frame">{_image_or_empty(title_frame, '')}</div>
       <div class="type-icon">{_image_or_empty(type_icon, data.type)}</div>
@@ -241,16 +254,16 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     }}
     .ship-art {{
       position: absolute;
-      left: 50px;
-      top: 0;
-      width: 525px;
-      height: 788px;
-      overflow: hidden;
+      left: {ship_art.left}px;
+      top: {ship_art.top}px;
+      width: {ship_art.width}px;
+      height: {ship_art.height}px;
+      overflow: visible;
     }}
     .ship-art img {{
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: {'cover' if ship_art.fallback else 'fill'};
       object-position: top center;
     }}
     .camp-icon {{
@@ -482,10 +495,13 @@ def _equip_common_document(
 ) -> HtmlRenderDocument:
     width = 576
     attr_rows = _equip_attr_rows(attr)
-    height = max(360, 205 + len(attr_rows) * 43 + 175 + 15)
+    level_bg_height = _image_height(configs.common.root / "image" / "icon" / "equip" / f"level_{level}.png", 180)
+    title_height = 43
+    level_bottom = title_height + level_bg_height + 5
+    height = max(360, level_bottom + len(attr_rows) * 43 + 175 + 15)
     level_bg = _asset_url("image", "icon", "equip", f"level_{level}.png")
     t_icon = _asset_url("image", "icon", "equip", f"T{tno}.png")
-    resolved_pic = _image_url(pic)
+    resolved_pic = _equip_image_url(title, pic)
     attrs = "".join(_equip_attr_row(label, value, depth, is_desc) for label, value, depth, is_desc in attr_rows)
     use_grid = "".join(_equip_use_item(index, name, use.get(name)) for index, name in enumerate(MAP_EQUIP_USE, start=1))
     type_color = "#646464" if owner_text else ("#0b4fff" if type_text in {"设备", "货物", "唯一设备"} else "#d00000")
@@ -533,7 +549,7 @@ def _equip_common_document(
       position: relative;
       margin: 0 auto 5px;
       width: 576px;
-      height: 165px;
+      height: {level_bg_height}px;
     }}
     .level-bg img {{
       width: 100%;
@@ -553,7 +569,7 @@ def _equip_common_document(
     .equip-icon {{
       position: absolute;
       left: 224px;
-      top: 28px;
+      top: {level_bottom - 180}px;
       width: 128px;
       height: 128px;
       z-index: 2;
@@ -567,7 +583,7 @@ def _equip_common_document(
     .t-icon {{
       position: absolute;
       left: 512px;
-      top: 7px;
+      top: {level_bottom - 201}px;
       width: 32px;
       height: 45px;
       z-index: 3;
@@ -591,11 +607,11 @@ def _equip_common_document(
       color: white;
     }}
     .equip-type {{
-      top: 128px;
+      top: {level_bottom - 80}px;
       background: {type_color};
     }}
     .equip-tag {{
-      top: 168px;
+      top: {level_bottom - 40}px;
       background: {tag_color};
     }}
     .equip-attrs {{
@@ -733,25 +749,16 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
       background-position: center;
     }}
     .draw-bg::after {{
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(90deg, rgba(0,0,0,.25), transparent 50%, rgba(0,0,0,.2)),
-        repeating-linear-gradient(125deg, rgba(32,201,255,.45) 0 2px, transparent 2px 70px);
-      opacity: .8;
+      content: none;
     }}
     .draw-grid {{
       position: absolute;
-      left: 50px;
-      top: 50px;
-      display: grid;
-      grid-template-columns: repeat(5, 90px);
-      grid-auto-rows: 130px;
-      column-gap: 40px;
-      row-gap: 20px;
+      inset: 0;
     }}
     .draw-item {{
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
       width: 90px;
       height: 130px;
     }}
@@ -1070,12 +1077,56 @@ def _ship_rarity_no(data: ShipAttrData) -> int:
     return rarity
 
 
-def _best_ship_art(data: ShipAttrData) -> str:
+def _ship_art_placement(data: ShipAttrData) -> ShipArtPlacement:
     name = data.name.split("（")[0] if data.name else ""
     local = configs.common.ship_path / f"{name}.png"
-    if name and local.exists():
-        return _file_url(local)
-    return _image_url(data.pic)
+    label = configs.common.ship_label_path / f"{name}.xml"
+    if name and local.exists() and label.exists():
+        box = _read_ship_label_box(label)
+        image_size = _read_image_size(local)
+        if box is not None and image_size is not None:
+            xmin, ymin, xmax, ymax = box
+            image_width, image_height = image_size
+            scale = (720 - 87) / (ymax - ymin)
+            xmid = int(((xmin + xmax) / 2) * scale)
+            scaled_ymin = int(ymin * scale)
+            return ShipArtPlacement(
+                url=_file_url(local),
+                left=350 - xmid,
+                top=87 - scaled_ymin,
+                width=int(image_width * scale),
+                height=int(image_height * scale),
+            )
+        return ShipArtPlacement(_file_url(local), 50, 0, 525, 788, fallback=True)
+    return ShipArtPlacement(_image_url(data.pic), 50, 0, 525, 788, fallback=True)
+
+
+def _read_ship_label_box(path: Path) -> tuple[int, int, int, int] | None:
+    try:
+        root = ET.parse(path).getroot()
+        return (
+            int(root.findtext(".//xmin", "0")),
+            int(root.findtext(".//ymin", "0")),
+            int(root.findtext(".//xmax", "0")),
+            int(root.findtext(".//ymax", "0")),
+        )
+    except Exception:
+        return None
+
+
+def _read_image_size(path: Path) -> tuple[int, int] | None:
+    try:
+        from PIL import Image
+
+        with Image.open(path) as image:
+            return image.size
+    except Exception:
+        return None
+
+
+def _image_height(path: Path, default: int) -> int:
+    size = _read_image_size(path)
+    return size[1] if size is not None else default
 
 
 def _ship_attrs(data: ShipAttrData) -> list[tuple[str, str]]:
@@ -1174,6 +1225,25 @@ def _equip_attr_rows(attr: str) -> list[tuple[str, str, int, bool]]:
     return rows
 
 
+def _equip_image_url(name: str, pic: str) -> str:
+    direct = _image_url(pic)
+    if direct:
+        return direct
+    for candidate in _equip_name_candidates(name):
+        path = configs.common.equip_path / f"{candidate}.png"
+        if path.exists():
+            return _file_url(path)
+    return ""
+
+
+def _equip_name_candidates(name: str) -> list[str]:
+    normalized = name.strip()
+    candidates = [normalized]
+    if normalized.endswith("T0") or normalized.endswith("T1") or normalized.endswith("T2") or normalized.endswith("T3"):
+        candidates.append(normalized[:-2])
+    return [candidate for candidate in candidates if candidate]
+
+
 def _equip_attr_row(label: str, value: str, depth: int, is_desc: bool) -> str:
     if is_desc:
         return f"<div class='equip-row equip-desc depth-{depth}'>{_e(value)}</div>"
@@ -1201,8 +1271,10 @@ def _equip_use_item(index: int, name: str, slot: int | None) -> str:
 def _draw_item(index: int, item: DrawResultItem) -> str:
     color = DRAW_RARITY_COLORS.get(item.rarity, "#dbdcdf")
     pic = _draw_pic(item)
+    x = 50 + 130 * index if index < 5 else 180 + 130 * (index - 5)
+    y = 50 if index < 5 else 200
     return f"""
-    <div class="draw-item" style="--rarity:{color}">
+    <div class="draw-item" style="--rarity:{color};--x:{x}px;--y:{y}px">
       <div class="draw-icon">{_image_or_empty(pic, '?')}</div>
       <div class="draw-name">{_e(item.name)}</div>
     </div>
@@ -1314,7 +1386,16 @@ def _image_url(value: str | Path | None) -> str:
 def _file_url(path: Path) -> str:
     if not path.exists():
         return ""
-    return path.resolve().as_uri()
+    return _file_data_url(path)
+
+
+def _file_data_url(path: Path) -> str:
+    try:
+        mime = guess_type(path.name)[0] or "application/octet-stream"
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f"data:{mime};base64,{encoded}"
+    except Exception:
+        return ""
 
 
 def _css_url(url: str) -> str:
