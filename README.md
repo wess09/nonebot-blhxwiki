@@ -58,5 +58,5 @@ nonebot.load_plugin("nonebot_plugin_blhxwiki")
 
 ```bash
 py -3.10 -m compileall src tests
-uv run --python 3.10 --with pytest --with pytest-asyncio --with pyyaml --with beautifulsoup4 --with nonebot2 --with nonebot-adapter-onebot --with pillow --with httpx --with-editable . python -m pytest tests
+uv run --python 3.10 --with pytest --with pytest-asyncio --with pyyaml --with beautifulsoup4 --with nonebot2 --with nonebot-adapter-onebot --with pillow --with httpx --with 'nonebot-plugin-htmlrender[filehost]' --with-editable . python -m pytest tests
 ```
