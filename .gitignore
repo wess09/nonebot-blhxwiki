@@ -11,3 +11,5 @@ cache/
 *.egg-info/
 uv.lock
 *.pt
+docs/label-previews/
+docs/wiki-page-previews/
