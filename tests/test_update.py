@@ -6,7 +6,10 @@ from nonebot_plugin_blhxwiki.update import (
     EQUIP_LIST_URL,
     NORMAL_POOL_URL,
     SHIP_LIST_URL,
+    _format_name_list_update,
     update_equip_name_list,
+    _update_equip_name_list_detail,
+    NameListUpdateResult,
     update_normal_pool,
     update_ship_icon,
     update_ship_name_list,
@@ -41,7 +44,10 @@ async def test_update_name_lists_rebuilds_search_constants(monkeypatch, isolated
 
     try:
         assert await update_ship_name_list(fetch_ship) == 1
-        assert await update_equip_name_list(fetch_equip) == 1
+        equip_result = await _update_equip_name_list_detail(fetch_equip)
+        assert equip_result.unique_count == 1
+        assert equip_result.total_count == 2
+        assert equip_result.duplicates == ("测试_装备",)
         assert constants.SHIP_LIST == ["测试_舰娘"]
         assert constants.EQUIP_LIST == ["测试_装备"]
         assert constants.NAME_LIST[:2] == ["测试_舰娘", "测试_装备"]
@@ -59,6 +65,29 @@ async def test_update_name_lists_rebuilds_search_constants(monkeypatch, isolated
         constants.SHIP_LIST[:] = old_ship
         constants.EQUIP_LIST[:] = old_equip
         constants.NAME_LIST[:] = old_names
+
+
+@pytest.mark.asyncio
+async def test_update_equip_name_list_returns_unique_count(isolated_configs):
+    async def fetch(url: str, use_cache: bool = True) -> str:
+        return """
+        <div class="panel-body tab-content">
+          <a title="双联装134mm高炮"></a>
+          <a title="双联装134mm高炮"></a>
+          <a title="零号协议密钥"></a>
+        </div>
+        """
+
+    assert await update_equip_name_list(fetch) == 2
+
+
+def test_format_name_list_update_mentions_page_duplicates():
+    msg = _format_name_list_update(
+        "装备词条",
+        NameListUpdateResult(total_count=805, unique_count=804, duplicates=("双联装134mm高炮",)),
+    )
+
+    assert msg == "装备词条：804（页面链接805，重复1：双联装134mm高炮）"
 
 
 @pytest.mark.asyncio

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections import Counter
+from dataclasses import dataclass
+
 from bs4 import BeautifulSoup
 
 from . import constants, draw_data
@@ -13,15 +16,22 @@ NORMAL_POOL_URL = "https://wiki.biligame.com/blhx/%E5%BB%BA%E9%80%A0%E6%A8%A1%E6
 TECH_POINTS_URL = "https://wiki.biligame.com/blhx/%E8%88%B0%E9%98%9F%E7%A7%91%E6%8A%80"
 
 
+@dataclass(frozen=True)
+class NameListUpdateResult:
+    total_count: int
+    unique_count: int
+    duplicates: tuple[str, ...] = ()
+
+
 async def update_all() -> str:
     ship_count = await update_ship_name_list()
-    equip_count = await update_equip_name_list()
+    equip_result = await _update_equip_name_list_detail()
     pool_count = await update_normal_pool()
     tech_count = await update_ship_tech_points()
     return (
         "更新完毕喵\n"
         f"舰娘词条：{ship_count}\n"
-        f"装备词条：{equip_count}\n"
+        f"{_format_name_list_update('装备词条', equip_result)}\n"
         f"建造池条目：{pool_count}\n"
         f"科技点条目：{tech_count}"
     )
@@ -42,17 +52,26 @@ async def update_ship_name_list(fetch_text=get_text) -> int:
 
 
 async def update_equip_name_list(fetch_text=get_text) -> int:
+    return (await _update_equip_name_list_detail(fetch_text)).unique_count
+
+
+async def _update_equip_name_list_detail(fetch_text=get_text) -> NameListUpdateResult:
     doc = BeautifulSoup(await fetch_text(EQUIP_LIST_URL, use_cache=False), "html.parser")
-    names = _dedupe_names(
+    raw_names = [
         str(link.get("title", "")).replace(" ", "_").lower()
         for link in doc.select("div.panel-body.tab-content a")
         if link.get("title")
-    )
+    ]
+    names = _dedupe_names(raw_names)
     if names:
         constants.EQUIP_LIST[:] = names
         rebuild_name_list()
         save_runtime_name_lists(configs.common)
-    return len(names)
+    return NameListUpdateResult(
+        total_count=len(raw_names),
+        unique_count=len(names),
+        duplicates=_duplicate_names(raw_names),
+    )
 
 
 async def update_normal_pool(fetch_text=get_text) -> int:
@@ -149,3 +168,22 @@ def _dedupe_names(values) -> list[str]:
         names.append(name)
         seen.add(name)
     return names
+
+
+def _duplicate_names(values) -> tuple[str, ...]:
+    counts = Counter(str(value).strip() for value in values if str(value).strip())
+    return tuple(name for name, count in counts.items() if count > 1)
+
+
+def _format_name_list_update(label: str, result: NameListUpdateResult) -> str:
+    line = f"{label}：{result.unique_count}"
+    if result.total_count == result.unique_count:
+        return line
+    duplicate_count = result.total_count - result.unique_count
+    duplicate_names = "、".join(result.duplicates[:3])
+    detail = f"页面链接{result.total_count}，重复{duplicate_count}"
+    if duplicate_names:
+        detail += f"：{duplicate_names}"
+        if len(result.duplicates) > 3:
+            detail += "等"
+    return f"{line}（{detail}）"
