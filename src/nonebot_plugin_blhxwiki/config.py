@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import locale
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -154,9 +155,21 @@ class CommonPaths:
 def load_yaml_map(file: Path) -> dict[str, Any]:
     if not file.exists():
         return {}
-    with file.open("r", encoding="utf-8") as stream:
-        value = yaml.safe_load(stream)
+    value = yaml.safe_load(_read_text_compatible(file))
     return value if isinstance(value, dict) else {}
+
+
+def _read_text_compatible(file: Path) -> str:
+    encodings = ("utf-8", "gbk", locale.getpreferredencoding(False))
+    last_error: UnicodeDecodeError | None = None
+    for encoding in dict.fromkeys(encodings):
+        try:
+            return file.read_text(encoding=encoding)
+        except UnicodeDecodeError as exc:
+            last_error = exc
+    if last_error is not None:
+        raise last_error
+    return file.read_text()
 
 
 def save_yaml_map(file: Path, values: dict[str, Any]) -> None:

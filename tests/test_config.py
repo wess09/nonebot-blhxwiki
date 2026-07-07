@@ -3,6 +3,7 @@ from nonebot_plugin_blhxwiki import config_reload
 from nonebot_plugin_blhxwiki.config import (
     ConfigStore,
     _first_existing_data_root,
+    load_yaml_map,
     save_yaml_map,
 )
 
@@ -72,6 +73,42 @@ def test_config_store_loads_runtime_name_lists(tmp_path):
         assert "零号协议密钥" in constants.EQUIP_LIST
         assert constants.NAME_LIST[0] == "运行时舰娘"
         assert "运行时装备" in constants.NAME_LIST
+    finally:
+        constants.SHIP_LIST[:] = old_ship
+        constants.EQUIP_LIST[:] = old_equip
+        constants.NAME_LIST[:] = old_names
+
+
+def test_load_yaml_map_accepts_gbk_legacy_configs(tmp_path):
+    file = tmp_path / "AliasConfig.yml"
+    file.write_bytes(
+        "ALIAS_USER_MAP:\n  小拉菲: 拉菲\n  老舰载机: 试作舰载型FW-190_A-5\n".encode("gbk")
+    )
+
+    values = load_yaml_map(file)
+
+    assert values["ALIAS_USER_MAP"]["小拉菲"] == "拉菲"
+    assert values["ALIAS_USER_MAP"]["老舰载机"] == "试作舰载型FW-190_A-5"
+
+
+def test_config_store_loads_gbk_runtime_name_lists(tmp_path):
+    old_ship = list(constants.SHIP_LIST)
+    old_equip = list(constants.EQUIP_LIST)
+    old_names = list(constants.NAME_LIST)
+    store = ConfigStore()
+    store.common = store.common.__class__(tmp_path / "org.iris.wiki")
+    store.common.ensure_runtime_dirs()
+    store.common.runtime_name_list_path.write_bytes(
+        "ship_list:\n- 旧资源舰娘\nequip_list:\n- 旧资源装备\n".encode("gbk")
+    )
+
+    try:
+        store.load_all()
+
+        assert constants.SHIP_LIST[0] == "旧资源舰娘"
+        assert constants.EQUIP_LIST[0] == "旧资源装备"
+        assert constants.NAME_LIST[0] == "旧资源舰娘"
+        assert "旧资源装备" in constants.NAME_LIST
     finally:
         constants.SHIP_LIST[:] = old_ship
         constants.EQUIP_LIST[:] = old_equip
