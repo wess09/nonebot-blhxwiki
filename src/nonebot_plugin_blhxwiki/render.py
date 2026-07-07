@@ -282,8 +282,8 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
       position: absolute;
       left: 150px;
       top: 5px;
-      width: 380px;
-      height: 96px;
+      width: 301px;
+      height: 94px;
     }}
     .title-frame img {{
       width: 100%;
@@ -311,7 +311,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     .ship-name {{
       position: absolute;
       left: 235px;
-      top: 35px;
+      top: 38px;
       width: 210px;
       text-align: center;
       font-size: 20px;
@@ -321,7 +321,7 @@ def _ship_attr_document(data: ShipAttrData) -> HtmlRenderDocument:
     .ship-code {{
       position: absolute;
       left: 235px;
-      top: 68px;
+      top: 69px;
       width: 210px;
       text-align: center;
       font-size: 12px;
@@ -501,9 +501,14 @@ def _equip_common_document(
     height = max(360, level_bottom + len(attr_rows) * 43 + 175 + 15)
     level_bg = _asset_url("image", "icon", "equip", f"level_{level}.png")
     t_icon = _asset_url("image", "icon", "equip", f"T{tno}.png")
+    use_banner = _asset_url("image", "icon", "equip", "use.png")
     resolved_pic = _equip_image_url(title, pic)
     attrs = "".join(_equip_attr_row(label, value, depth, is_desc) for label, value, depth, is_desc in attr_rows)
-    use_grid = "".join(_equip_use_item(index, name, use.get(name)) for index, name in enumerate(MAP_EQUIP_USE, start=1))
+    special_use = owner_text is not None
+    use_grid = "".join(
+        _equip_use_item(index, name, use.get(name), special=special_use)
+        for index, name in enumerate(MAP_EQUIP_USE, start=1)
+    )
     type_color = "#646464" if owner_text else ("#0b4fff" if type_text in {"设备", "货物", "唯一设备"} else "#d00000")
     tag_color = "#d00000" if owner_text else "rgba(100,100,100,.78)"
     body = f"""
@@ -515,7 +520,10 @@ def _equip_common_document(
       <div class="equip-badge equip-type nowrap">{_e(type_text)}</div>
       <div class="equip-badge equip-tag nowrap">{_e(tag_text)}</div>
       <section class="equip-attrs">{attrs}</section>
-      <section class="use-grid">{use_grid}</section>
+      <section class="use-grid {'special-use' if special_use else ''}">
+        {_image_or_empty(use_banner, '适用舰种') if special_use else ''}
+        {use_grid}
+      </section>
     </main>
     """
     css = f"""
@@ -672,6 +680,18 @@ def _equip_common_document(
       min-height: 152px;
       background: rgba(0,0,0,.5);
     }}
+    .use-grid.special-use {{
+      display: block;
+      padding: 0;
+      min-height: 160px;
+      background: transparent;
+    }}
+    .use-grid.special-use > img,
+    .use-grid.special-use > .empty-image {{
+      width: 546px;
+      height: 152px;
+      object-fit: fill;
+    }}
     .use-item {{
       position: relative;
       width: 52px;
@@ -694,6 +714,19 @@ def _equip_common_document(
       width: 52px;
       height: 40px;
       object-fit: contain;
+    }}
+    .use-item.disabled img {{
+      opacity: .5;
+    }}
+    .use-grid.special-use .use-item {{
+      position: absolute;
+      left: var(--use-x);
+      top: var(--use-y);
+      border: 0;
+      background: transparent;
+    }}
+    .use-grid.special-use .use-item.disabled {{
+      display: none;
     }}
     .slot-tag {{
       position: absolute;
@@ -779,12 +812,12 @@ def _draw_result_document(data: DrawResultData) -> HtmlRenderDocument:
       color: white;
     }}
     .draw-name {{
-      position: relative;
-      left: 50%;
+      position: absolute;
+      left: 45px;
+      top: 95px;
       transform: translateX(-50%);
       display: inline-block;
       max-width: 150px;
-      margin-top: 5px;
       padding: 0 2px;
       background: rgba(0,0,0,.5);
       color: var(--rarity);
@@ -1255,7 +1288,7 @@ def _equip_attr_row(label: str, value: str, depth: int, is_desc: bool) -> str:
     """
 
 
-def _equip_use_item(index: int, name: str, slot: int | None) -> str:
+def _equip_use_item(index: int, name: str, slot: int | None, *, special: bool = False) -> str:
     icon = _asset_url("image", "icon", "equip", f"use_{index}.png")
     disabled = slot is None
     tag = ""
@@ -1265,7 +1298,10 @@ def _equip_use_item(index: int, name: str, slot: int | None) -> str:
         tag = "<span class='slot-tag slot-sub'>副</span>"
     text = name if len(name) <= 2 else "<br>".join([name[:2], name[2:4]])
     content = _image_or_empty(icon, text)
-    return f"<div class='use-item {'disabled' if disabled else ''}'>{tag}{content}</div>"
+    count = (index - 1) % 5
+    row = (index - 1) // 5
+    style = f"--use-x:{26 + count * 104}px;--use-y:{8 + row * 48}px" if special else ""
+    return f"<div class='use-item {'disabled' if disabled else ''}' style='{style}'>{tag}{content}</div>"
 
 
 def _draw_item(index: int, item: DrawResultItem) -> str:
