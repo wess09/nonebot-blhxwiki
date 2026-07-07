@@ -217,7 +217,13 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
         ShipEquipData(
             command_list=["wiki", "拉菲", "配装"],
             equip_lists=[
-                [EquipLabelData("主炮"), EquipLabelData("试作型三联装152mm主炮", ["五联装533mm鱼雷"])],
+                [
+                    EquipLabelData("主炮"),
+                    EquipLabelData(
+                        "试作型三联装152mm主炮",
+                        ["五联装533mm鱼雷", "维修工具", "高性能舵机"],
+                    ),
+                ],
                 [EquipLabelData("鱼雷"), EquipLabelData("五联装533mm鱼雷", ["五联装533mm鱼雷"])],
                 [EquipLabelData("防空炮"), EquipLabelData("双联装40mm博福斯STAAG")],
             ],
@@ -231,10 +237,12 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
         )
     ).html
     assert "width: 1280px;" in ship_equip_html
-    assert "height: 640px;" in ship_equip_html
+    assert "height: 648px;" in ship_equip_html
     assert "position: relative;" in ship_equip_html
     assert "试作型三联装152mm主炮" in ship_equip_html
     assert "维修工具" in ship_equip_html
+    assert "高性能舵机" in ship_equip_html
+    assert "recommend-icon-cell" in ship_equip_html
     assert "专属兵装优先。" in ship_equip_html
     assert "EQUIPMENT SETUP" in ship_equip_html
     assert "ship-avatar" in ship_equip_html

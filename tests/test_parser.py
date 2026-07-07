@@ -5,6 +5,7 @@ from nonebot_plugin_blhxwiki.models import (
     AudioData,
     EquipAttrData,
     EquipData,
+    ShipEquipData,
     ImagesData,
     SearchData,
     ShipAttrData,
@@ -166,6 +167,30 @@ async def test_parse_ship_subcommands():
     audio = await parse_wiki_page(base, ["wiki", "拉菲", "技能"])
     assert isinstance(audio, AudioData)
     assert audio.url == "voice.mp3"
+
+
+@pytest.mark.asyncio
+async def test_parse_ship_equip_keeps_multiple_icons_per_row():
+    html = """
+    <a title="首页"></a><a title="舰娘图鉴"></a>
+    <table class="wikitable sv-general">
+      <tr><td><b>白鹰</b><b>拉菲</b><b>USS Laffey</b></td></tr>
+    </table>
+    <div class="row"></div>
+    <div class="row">
+      <table><tbody>
+        <tr><td style="background:#cccccc">主炮</td></tr>
+        <tr><td style="background:#f9f593">萌新强力炮<img src="a.png"/><img src="b.png"/><img src="c.png"/></td></tr>
+      </tbody></table>
+      <table><tbody><tr><td style="background:#cccccc">鱼雷</td></tr></tbody></table>
+    </div>
+    """
+
+    data = await parse_wiki_page(html, ["wiki", "拉菲", "配装"])
+
+    assert isinstance(data, ShipEquipData)
+    assert data.equip_lists[0][1].text == "萌新强力炮"
+    assert data.equip_lists[0][1].pics == ["a.png", "b.png", "c.png"]
 
 
 @pytest.mark.asyncio

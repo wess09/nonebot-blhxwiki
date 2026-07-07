@@ -1879,11 +1879,11 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
     }}
     .recommend-item {{
       position: relative;
-      min-height: 72px;
+      min-height: 42px;
       display: grid;
-      grid-template-columns: 52px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 6px;
-      padding: 6px;
+      padding: 4px 5px;
       background: var(--item-bg);
       border: 1px solid rgba(255,255,255,.58);
       border-left: 5px solid var(--item-accent);
@@ -1891,12 +1891,28 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
     }}
     .recommend-icon {{
-      width: 52px;
-      min-height: 52px;
+      min-width: 0;
+      min-height: 34px;
+      display: grid;
+      grid-template-columns: repeat(var(--icon-cols), 34px);
+      gap: 2px;
+      align-items: center;
+      justify-content: end;
+      align-self: start;
+      background: transparent;
+    }}
+    .recommend-item.no-icons {{
+      grid-template-columns: minmax(0, 1fr);
+    }}
+    .recommend-item.no-icons .recommend-icon {{
+      display: none;
+    }}
+    .recommend-icon-cell {{
+      width: 34px;
+      height: 34px;
       display: flex;
       align-items: center;
       justify-content: center;
-      align-self: start;
       background-image: var(--item-rarity);
       background-size: cover;
       background-position: center;
@@ -1904,12 +1920,12 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       box-shadow: 0 2px 6px rgba(0,0,0,.2);
     }}
     .recommend-icon img, .recommend-icon .empty-image {{
-      width: 46px;
-      height: 46px;
+      width: 30px;
+      height: 30px;
       object-fit: contain;
       color: #1e4b60;
-      font-size: 9px;
-      line-height: 11px;
+      font-size: 8px;
+      line-height: 10px;
       text-align: center;
     }}
     .recommend-copy {{
@@ -1918,22 +1934,23 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
     .recommend-text {{
       min-width: 0;
       color: var(--item-font);
-      font-size: 15px;
-      line-height: 18px;
+      font-size: 13px;
+      line-height: 15px;
       font-weight: 700;
       white-space: normal;
       overflow-wrap: anywhere;
     }}
     .recommend-name {{
+      display: none;
       margin-top: 3px;
       color: rgba(25,61,80,.72);
-      font-size: 11px;
-      line-height: 13px;
+      font-size: 10px;
+      line-height: 12px;
       font-weight: 600;
       overflow-wrap: anywhere;
     }}
     .recommend-empty {{
-      min-height: 72px;
+      min-height: 42px;
     }}
     .special-notes {{
       margin-top: 12px;
@@ -2156,14 +2173,19 @@ def _ship_equip_document_height(
         for item in items:
             text_units = len(_ship_equip_clean_text(item.text))
             name_units = len(_ship_equip_pic_label(item.pics[0])) if item.pics else 0
-            column_height += max(72, 16 + ((text_units + 9) // 10) * 18 + ((name_units + 13) // 14) * 13)
+            icon_cols = min(3, len(item.pics))
+            icon_rows = max(1, (len(item.pics) + 2) // 3)
+            chars_per_line = {0: 12, 1: 9, 2: 7, 3: 5}[icon_cols]
+            text_rows = max(1, (text_units + chars_per_line - 1) // chars_per_line)
+            name_rows = (name_units + 13) // 14 if name_units else 0
+            column_height += max(42 * icon_rows, 10 + text_rows * 15 + name_rows * 12)
             column_height += 6
         recommendation_height = max(recommendation_height, column_height)
     notes_height = 0
     for item in special_items:
         text_units = len(_ship_equip_special_text(item))
         notes_height += 22 + max(28, ((text_units + 62) // 63) * 24) + 8
-    return max(640, 440 + recommendation_height + notes_height)
+    return max(640, 470 + recommendation_height + notes_height)
 
 
 def _ship_equip_ship_name(data: ShipEquipData) -> str:
@@ -2230,24 +2252,29 @@ def _ship_equip_recommendation_column(title: str, items: list[EquipLabelData]) -
 
 
 def _ship_equip_recommendation_item(item: EquipLabelData) -> str:
-    icon_ref = item.pics[0] if item.pics else ""
-    icon = _ship_equip_pic_url(icon_ref)
-    icon_label = _ship_equip_pic_label(icon_ref)
+    icons = "".join(
+        _ship_equip_recommendation_icon(pic) for pic in item.pics
+    )
+    icon_cols = min(3, max(1, len(item.pics)))
+    icon_class = "" if item.pics else " no-icons"
     item_bg = _ship_equip_item_bg(item.bg_color)
     rarity_class = _ship_equip_rarity_class(item.bg_color)
     item_accent = item.bg_color if str(item.bg_color).startswith("#") else "#64c4de"
     item_font = item.font_color if str(item.font_color).startswith("#") else "#163f55"
-    name = icon_label if icon_label and icon_label != item.text else ""
-    name_html = f"<div class='recommend-name'>{_number_text(name)}</div>" if name else ""
     return f"""
-    <div class="recommend-item {rarity_class}" style="--item-bg:{_e(item_bg)};--item-accent:{_e(item_accent)};--item-font:{_e(item_font)}">
-      <div class="recommend-icon">{_image_or_empty(icon, icon_label)}</div>
+    <div class="recommend-item {rarity_class}{icon_class}" style="--item-bg:{_e(item_bg)};--item-accent:{_e(item_accent)};--item-font:{_e(item_font)};--icon-cols:{icon_cols}">
       <div class="recommend-copy">
         <div class="recommend-text">{_number_text(_ship_equip_clean_text(item.text))}</div>
-        {name_html}
       </div>
+      <div class="recommend-icon">{icons}</div>
     </div>
     """
+
+
+def _ship_equip_recommendation_icon(pic: str) -> str:
+    icon = _ship_equip_pic_url(pic)
+    label = _ship_equip_pic_label(pic)
+    return f"<div class='recommend-icon-cell'>{_image_or_empty(icon, label)}</div>"
 
 
 def _ship_equip_item_bg(color: str) -> str:
