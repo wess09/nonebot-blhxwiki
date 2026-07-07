@@ -8,6 +8,7 @@ import pytest
 from nonebot.adapters.onebot.v11 import Message, MessageSegment
 from PIL import Image
 
+from nonebot_plugin_blhxwiki import handlers
 from nonebot_plugin_blhxwiki.checker import check
 from nonebot_plugin_blhxwiki.config import configs
 from nonebot_plugin_blhxwiki.constants import ship_tech_points_map
@@ -27,6 +28,30 @@ from nonebot_plugin_blhxwiki.services import (
     run_wiki_query,
     split_command,
 )
+
+
+class DummyGroupEvent:
+    group_id = 42
+    user_id = 100
+
+    def __init__(self, text: str = ""):
+        self._text = text
+
+    def get_plaintext(self) -> str:
+        return self._text
+
+
+class DummyMatcher:
+    def __init__(self):
+        self.sent = []
+        self.finished = []
+
+    async def send(self, message):
+        self.sent.append(message)
+
+    async def finish(self, message):
+        self.finished.append(message)
+        raise RuntimeError("finished")
 
 
 def test_phrase_command_extracts_alias_and_action():
@@ -60,6 +85,54 @@ def test_poke_wiki_command_respects_config(isolated_configs):
     isolated_configs.command.touch_first_param = "小加加"
     isolated_configs.command.touch_second_param = "无"
     assert poke_wiki_command() is None
+
+
+@pytest.mark.asyncio
+async def test_guess_ship_start_shared_entry(monkeypatch):
+    class QuickQuestion:
+        max_time = 0.001
+        choices = {"A": "拉菲.png", "B": "标枪.png"}
+        result = "A"
+
+        def question_ship(self):
+            return self
+
+        async def to_message(self):
+            return Message("题目")
+
+    matcher = DummyMatcher()
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers.Question", QuickQuestion)
+
+    await handlers._start_guess_ship(DummyGroupEvent("猜老婆"), matcher)
+
+    assert str(matcher.sent[0]) == "题目"
+    assert "回答超时" in str(matcher.sent[1])
+    assert DummyGroupEvent.group_id not in handlers._question_sessions
+
+
+@pytest.mark.asyncio
+async def test_plain_message_guess_ship_triggers_start(monkeypatch):
+    calls = []
+
+    async def fake_start(event, matcher):
+        calls.append((event.get_plaintext(), matcher))
+
+    monkeypatch.setattr("nonebot_plugin_blhxwiki.handlers._start_guess_ship", fake_start)
+
+    await handlers.handle_plain_parse(DummyGroupEvent("猜舰娘"))
+
+    assert calls == [("猜舰娘", handlers.plain_parse)]
+
+
+@pytest.mark.asyncio
+async def test_guess_ship_start_respects_group_ban(isolated_configs):
+    isolated_configs.wiki.gauss_ship_ban_list.append(str(DummyGroupEvent.group_id))
+    matcher = DummyMatcher()
+
+    with pytest.raises(RuntimeError, match="finished"):
+        await handlers._start_guess_ship(DummyGroupEvent("猜老婆"), matcher)
+
+    assert matcher.finished == ["本群未开启猜老婆功能喵"]
 
 
 @pytest.mark.asyncio

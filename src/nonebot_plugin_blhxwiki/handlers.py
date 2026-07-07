@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from nonebot import on_command, on_message, on_notice
 from nonebot.adapters.onebot.v11 import GroupMessageEvent, Message, MessageSegment, PokeNotifyEvent
@@ -57,6 +58,9 @@ async def handle_plain_parse(event: GroupMessageEvent) -> None:
     if group_id in _question_sessions and content.upper() in _question_sessions[group_id].choices:
         await _answer_question(event)
         return
+    if content in {"猜老婆", "猜舰娘"}:
+        await _start_guess_ship(event, plain_parse)
+        return
     command_list = phrase_command(content)
     if command_list is not None:
         await _send_wiki_result(event, command_list, search_again=False)
@@ -76,22 +80,26 @@ async def handle_reply(args: Message = CommandArg()) -> None:
 
 @guess_ship.handle()
 async def handle_guess_ship(event: GroupMessageEvent) -> None:
+    await _start_guess_ship(event, guess_ship)
+
+
+async def _start_guess_ship(event: GroupMessageEvent, matcher: Any) -> None:
     group_id = event.group_id
     if str(group_id) in configs.wiki.gauss_ship_ban_list:
-        await guess_ship.finish("本群未开启猜老婆功能喵")
+        await matcher.finish("本群未开启猜老婆功能喵")
     if group_id in _question_sessions:
-        await guess_ship.finish("上一题还没回答正确哦~")
+        await matcher.finish("上一题还没回答正确哦~")
     try:
         question = Question().question_ship()
     except Exception as exc:
-        await guess_ship.finish(f"猜老婆启动失败喵\n{exc}")
+        await matcher.finish(f"猜老婆启动失败喵\n{exc}")
     _question_sessions[group_id] = question
     _question_waiters[group_id] = asyncio.Event()
-    await guess_ship.send(await question.to_message())
+    await matcher.send(await question.to_message())
     try:
         await asyncio.wait_for(_question_waiters[group_id].wait(), timeout=question.max_time)
     except asyncio.TimeoutError:
-        await guess_ship.send(f"回答超时~，正确答案是{question.result}哒！")
+        await matcher.send(f"回答超时~，正确答案是{question.result}哒！")
     finally:
         _question_sessions.pop(group_id, None)
         _question_waiters.pop(group_id, None)
