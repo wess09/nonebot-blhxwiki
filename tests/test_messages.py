@@ -124,6 +124,8 @@ def test_render_html_keeps_legacy_component_coordinates():
     ).html
     assert "special-use" in special_html
     assert "适用舰种" in special_html
+    assert "--use-x:26px;--use-y:8px" in special_html
+    assert "--use-x:130px;--use-y:8px" not in special_html
 
     draw_html = build_render_document(
         DrawResultData(results=[DrawResultItem("R", str(index)) for index in range(10)])

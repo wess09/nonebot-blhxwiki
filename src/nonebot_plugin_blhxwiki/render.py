@@ -514,6 +514,7 @@ def _equip_common_document(
     use_grid = "".join(
         _equip_use_item(index, name, use.get(name), special=special_use)
         for index, name in enumerate(MAP_EQUIP_USE, start=1)
+        if not special_use or name in use
     )
     type_color = (
         f"rgba(100,100,100,{ALPHA_200})"
@@ -682,7 +683,7 @@ def _equip_common_document(
     .use-grid.special-use {{
       display: block;
       padding: 0;
-      min-height: 160px;
+      min-height: 152px;
       background: transparent;
     }}
     .use-grid.special-use > img,
@@ -714,9 +715,6 @@ def _equip_common_document(
     .use-grid.special-use .use-item {{
       border: 0;
       background: transparent;
-    }}
-    .use-grid.special-use .use-item.disabled {{
-      display: none;
     }}
     .slot-tag {{
       position: absolute;
