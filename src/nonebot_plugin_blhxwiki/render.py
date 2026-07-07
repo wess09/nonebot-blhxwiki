@@ -1048,8 +1048,8 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
     }}
     .equip-label span {{
       display: inline-block;
-      max-width: 230px;
       padding-left: 0;
+      white-space: nowrap;
     }}
     .equip-label img {{
       position: relative;
@@ -1390,7 +1390,7 @@ def _ship_equip_label(item: EquipLabelData, *, header: bool) -> str:
 def _ship_special_equip(item) -> str:
     icons = "".join(
         "<span class='special-icon'>"
-        f"{_image_or_empty(_image_url(icon.url), icon.name)}"
+        f"{_image_or_empty(_equip_image_url(icon.name, icon.url), icon.name)}"
         f"<span>{_e(icon.name)}</span>"
         "</span>"
         for icon in item.list
