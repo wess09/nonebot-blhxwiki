@@ -110,6 +110,15 @@ def test_render_html_keeps_legacy_component_coordinates():
     ):
         assert f"--x:{x}px;--y:{y}px" in draw_html
 
+    stage_html = build_render_document(StageData(name="1-1")).html
+    assert "left: 20px;" in stage_html
+    assert "left: 730px;" in stage_html
+    assert "width: 1240px;" in stage_html
+
+    ship_equip_html = build_render_document(ShipEquipData()).html
+    assert "width: 2170px;" in ship_equip_html
+    assert "margin-left: 10px;" in ship_equip_html
+
 
 @pytest.mark.asyncio
 async def test_build_text_message():

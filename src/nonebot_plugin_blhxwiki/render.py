@@ -861,7 +861,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       position: relative;
       width: {width}px;
       min-height: {height}px;
-      padding: 20px 20px 20px;
+      padding: 0;
       background:
         {_css_url(_asset_url('image', 'icon', 'others', 'stage_bg.png'))},
         linear-gradient(135deg, #343434, #222);
@@ -869,6 +869,9 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       overflow: hidden;
     }}
     .stage-table {{
+      position: relative;
+      left: 20px;
+      top: 20px;
       width: 690px;
       color: white;
       font-size: 24px;
@@ -908,7 +911,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
     }}
     .stage-map {{
       position: absolute;
-      right: 20px;
+      left: 730px;
       top: 20px;
       width: 530px;
       min-height: 260px;
@@ -919,7 +922,7 @@ def _stage_document(data: StageData) -> HtmlRenderDocument:
       object-fit: contain;
     }}
     .drops {{
-      margin-top: 20px;
+      margin: 40px 0 0 20px;
       width: 1240px;
       border-top: 1px solid white;
       color: white;
@@ -991,12 +994,13 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
     .ship-equip-card {{
       width: {width}px;
       min-height: {height}px;
-      padding: 10px;
+      padding: 0;
       background: white;
       color: black;
       overflow: hidden;
     }}
     .ship-equip-title {{
+      margin: 10px 0 0 10px;
       height: 30px;
       font-size: 20px;
       line-height: 25px;
@@ -1006,6 +1010,7 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       display: flex;
       gap: 10px;
       align-items: flex-start;
+      margin-left: 10px;
     }}
     .equip-column {{
       width: 350px;
