@@ -35,3 +35,23 @@ uv run --python 3.10 --with pytest --with pytest-asyncio --with pyyaml --with be
 这些测试验证插件业务逻辑和消息构建，不验证真实 QQ 客户端展示效果、真实网络页面实时结构变化、真实 OneBot 实现对图片/语音上传的差异。
 
 必要时可额外对真实 Biligame Wiki 页面做人工烟测，覆盖舰船、装备、特殊兵装、关卡、建造时间与榜单查询；这类检查依赖网络和实时页面结构，不纳入离线测试矩阵。
+
+## 真实页面烟测
+
+2026-07-08 使用 NoneBot `~none` 驱动和 `nonebot-plugin-htmlrender` Playwright 后端，验证真实 Biligame Wiki 查询可以解析并构造成 OneBot 消息：
+
+| 查询 | 结果 |
+| --- | --- |
+| `wiki 拉菲` | `ShipAttrData` 渲染图片消息成功 |
+| `wiki 五联装533mm鱼雷` | `EquipAttrData` 渲染图片消息成功 |
+| `wiki 勇敢的美梦之枕` | `SpecialEquipData` 渲染图片消息成功 |
+| `wiki 1-1` | `StageData` 渲染图片消息成功 |
+| `wiki 拉菲 配装` | `ShipEquipData` 渲染图片消息成功 |
+| `wiki 筛选 驱逐 炮击 1` | `TechPointTableData` 渲染图片消息成功 |
+| `wiki help` | 帮助页渲染图片消息成功 |
+| `wiki 拉菲 皮肤` | `ImagesData` 12 张图片消息构建成功 |
+| `wiki 装备一图榜` | 榜单图片消息构建成功 |
+| `wiki 兑换装备推荐榜` | 榜单图片消息构建成功 |
+| `wiki 装备研发推荐榜` | 榜单图片消息构建成功 |
+| `wiki 五联装533mm鱼雷 出处` | 装备来源与研发路线图片消息构建成功 |
+| `wiki 建造时间` / `wiki 建造时间 0:27:00` | 文本消息构建成功 |
