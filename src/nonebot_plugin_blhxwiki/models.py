@@ -702,7 +702,7 @@ class StageData(Data):
                         self.exp += f"{str(img.get('alt', '')).split('.')[0]}:{text[index]}"
             elif "BOSS位置" in label:
                 td = row.select_one("td")
-                pieces = td.decode_contents().split("<br>") if td else []
+                pieces = _html_lines(td)
                 for piece in pieces[1:-2]:
                     self.boss += piece + "|||"
                 if len(pieces) >= 2:
@@ -720,6 +720,25 @@ class StageData(Data):
 
 def _clean_stage_name(value: str) -> str:
     return re.sub(r"^[^\w\u4e00-\u9fa5]+", "", value).strip()
+
+
+def _html_lines(node: Tag | None) -> list[str]:
+    if node is None:
+        return []
+    lines: list[str] = []
+    current: list[str] = []
+    for child in node.children:
+        if isinstance(child, Tag) and child.name == "br":
+            line = "".join(current).strip()
+            if line:
+                lines.append(line)
+            current = []
+            continue
+        current.append(text_of(child) if isinstance(child, Tag) else str(child))
+    line = "".join(current).strip()
+    if line:
+        lines.append(line)
+    return lines
 
 
 @dataclass
