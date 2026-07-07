@@ -93,7 +93,7 @@ class ImagesData(Data):
 
     def parse(self, doc: BeautifulSoup, command_list: list[str]) -> Data:
         table = doc.select("div[class='Contentbox2']")
-        images = table[0].select("img") if table else []
+        images = [img for box in table for img in box.select("img")]
         for img in images[1:]:
             self.images.append(abs_or_raw_url(img))
         if not self.images:

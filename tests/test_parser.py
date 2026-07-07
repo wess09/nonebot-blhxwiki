@@ -146,6 +146,7 @@ async def test_parse_ship_subcommands():
     </table>
     <div class="tab_con active"><img src="ship.png"/></div>
     <div class="Contentbox2"><div><img src="first.png"/></div><img src="skin1.png"/><img src="skin2.png"/></div>
+    <div class="Contentbox2"><img src="skin3.png"/></div>
     <table class="wikitable sv-performance"></table><table class="wikitable sv-performance"><tr></tr></table>
     <table class="wikitable sv-skill"><tr></tr></table><table class="wikitable sv-equipment"></table>
     <table class="wikitable sv-category">
@@ -176,7 +177,7 @@ async def test_parse_ship_subcommands():
     assert no_update.text == "还没有改造呢~"
     skins = await parse_wiki_page(base, ["wiki", "拉菲", "皮肤"])
     assert isinstance(skins, ImagesData)
-    assert skins.images == ["skin1.png", "skin2.png"]
+    assert skins.images == ["skin1.png", "skin2.png", "skin3.png"]
     tech = await parse_wiki_page(base, ["wiki", "拉菲", "科技点"])
     assert isinstance(tech, TextData)
     assert "获取时科技点+1" in tech.text
