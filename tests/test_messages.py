@@ -231,7 +231,7 @@ def test_render_html_keeps_legacy_component_coordinates(monkeypatch):
         )
     ).html
     assert "width: 1280px;" in ship_equip_html
-    assert "height: 864px;" in ship_equip_html
+    assert "height: 640px;" in ship_equip_html
     assert "position: relative;" in ship_equip_html
     assert "试作型三联装152mm主炮" in ship_equip_html
     assert "维修工具" in ship_equip_html

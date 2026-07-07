@@ -1541,26 +1541,19 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
     body = f"""
     <main class="ship-equip-card" style="height:{height}px">
       <div class="scene-bg"></div>
-      <div class="scene-light scene-light-a"></div>
-      <div class="scene-light scene-light-b"></div>
-      <div class="dock-diagonal"></div>
+      <div class="scene-grid"></div>
       <div class="camp-watermark">{_image_or_empty(camp_mark, '阵营')}</div>
-      <aside class="ship-sidebar">
-        <div class="sidebar-rail"></div>
+      <header class="equip-header">
         <div class="ship-avatar-frame">
           <div class="ship-avatar">{_image_or_empty(avatar, _ship_equip_ship_name(data))}</div>
         </div>
-        <div class="side-callout">EQUIP</div>
-        <div class="side-tab active"><span></span>装备</div>
-      </aside>
+        <div class="header-title">
+          <div class="english-title">EQUIPMENT SETUP</div>
+          <div class="cn-title">装备栏</div>
+        </div>
+        <div class="ship-name"><span>SELECTED</span>{_e(_ship_equip_ship_name(data))}</div>
+      </header>
       <section class="equip-content">
-        <header class="equip-header">
-          <div class="header-title">
-            <div class="english-title">EQUIPMENT SETUP</div>
-            <div class="cn-title">装备栏</div>
-          </div>
-          <div class="ship-name"><span>SELECTED</span>{_e(_ship_equip_ship_name(data))}</div>
-        </header>
         <section class="slot-panel">
           <div class="panel-edge">LOADOUT</div>
           <div class="slot-grid">{slots_html}</div>
@@ -1588,336 +1581,195 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       --equip-level-5: {_css_url(level_5)};
       color: #f5fbff;
       overflow: hidden;
-      background: #061724;
-      isolation: isolate;
+      background: rgba(100,100,100,{ALPHA_200});
     }}
     .rarity-gold {{
-      --slot-accent: #f7d85a;
       --slot-rarity: var(--equip-level-5);
-      --item-accent: #f2d34a;
       --item-rarity: var(--equip-level-5);
     }}
     .rarity-purple {{
-      --slot-accent: #b99bff;
       --slot-rarity: var(--equip-level-4);
-      --item-accent: #a987ff;
       --item-rarity: var(--equip-level-4);
     }}
     .rarity-blue {{
-      --slot-accent: #58d6ff;
       --slot-rarity: var(--equip-level-3);
-      --item-accent: #58d6ff;
       --item-rarity: var(--equip-level-3);
     }}
     .rarity-gray {{
-      --slot-accent: #b7d7e6;
       --slot-rarity: var(--equip-level-2);
-      --item-accent: #b7d7e6;
       --item-rarity: var(--equip-level-2);
     }}
     .rarity-red {{
-      --slot-accent: #ff6d65;
       --slot-rarity: var(--equip-level-5);
-      --item-accent: #ff6d65;
       --item-rarity: var(--equip-level-5);
     }}
     .scene-bg {{
       position: absolute;
       inset: 0;
       background-image:
-        linear-gradient(90deg, rgba(3,13,23,.98) 0 178px, rgba(7,31,49,.68) 179px 42%, rgba(126,210,231,.28) 72%, rgba(236,250,255,.46) 100%),
-        linear-gradient(180deg, rgba(2,20,34,.34), rgba(2,17,30,.62)),
-        linear-gradient(125deg, rgba(44,218,255,.32) 0 11%, transparent 11.4% 74%, rgba(255,255,255,.24) 74.3% 78%, transparent 78.4%),
+        linear-gradient(90deg, rgba(35,35,35,.92), rgba(45,45,45,.72)),
         {_css_url(background)};
       background-size: cover;
       background-position: center;
-    }}
-    .scene-bg::before {{
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        repeating-linear-gradient(0deg, rgba(122,224,255,.13) 0 1px, transparent 1px 54px),
-        repeating-linear-gradient(90deg, rgba(122,224,255,.11) 0 1px, transparent 1px 54px);
-      opacity: .42;
-      mask-image: linear-gradient(90deg, transparent 0, #000 13%, #000 94%, transparent 100%);
     }}
     .scene-bg::after {{
       content: "";
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(115deg, transparent 0 47%, rgba(255,255,255,.22) 47.3% 49%, transparent 49.4%),
-        linear-gradient(115deg, transparent 0 72%, rgba(42,209,246,.30) 72.2% 76%, transparent 76.3%);
-      opacity: .78;
+        linear-gradient(120deg, rgba(255,255,255,.10), transparent 35%),
+        linear-gradient(22deg, transparent 0 56%, rgba(210,180,60,.18) 56% 60%, transparent 60%);
     }}
-    .scene-light {{
+    .scene-grid {{
       position: absolute;
-      top: -80px;
-      bottom: -120px;
-      width: 210px;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent);
-      transform: skewX(-32deg);
-      opacity: .58;
-    }}
-    .scene-light-a {{
-      left: 690px;
-    }}
-    .scene-light-b {{
-      left: 920px;
-      opacity: .28;
-    }}
-    .dock-diagonal {{
-      position: absolute;
-      z-index: 0;
-      right: -86px;
-      top: 0;
-      width: 520px;
-      height: 190px;
+      inset: 0;
       background:
-        linear-gradient(113deg, transparent 0 45%, rgba(31,181,216,.74) 45.4% 64%, rgba(255,255,255,.76) 64.4% 65.3%, transparent 65.7%),
-        linear-gradient(113deg, transparent 0 72%, rgba(25,111,145,.34) 72.4% 100%);
-      opacity: .9;
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px);
+      background-size: 80px 80px;
+      opacity: .58;
     }}
     .camp-watermark {{
       position: absolute;
-      right: 58px;
-      top: 102px;
-      width: 330px;
-      height: 330px;
-      opacity: .13;
-      filter: drop-shadow(0 10px 24px rgba(0,0,0,.28));
+      left: -70px;
+      top: -82px;
+      width: 340px;
+      height: 340px;
+      opacity: .14;
+      filter: drop-shadow(0 8px 20px rgba(0,0,0,.45));
     }}
     .camp-watermark img, .camp-watermark .empty-image {{
-      width: 330px;
-      height: 330px;
+      width: 340px;
+      height: 340px;
       object-fit: contain;
     }}
-    .ship-sidebar {{
+    .equip-header {{
       position: relative;
       z-index: 1;
-      float: left;
-      width: 176px;
-      min-height: {height}px;
-      padding: 32px 18px 0 24px;
+      margin: 20px 20px 0;
+      height: 104px;
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) 210px;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
       background:
-        linear-gradient(180deg, rgba(2,13,24,.98), rgba(4,28,47,.95)),
-        linear-gradient(115deg, rgba(62,207,246,.20) 0 38%, transparent 38.5%);
-      border-right: 2px solid rgba(96,223,255,.82);
-      box-shadow: inset -22px 0 38px rgba(0,0,0,.36), 10px 0 28px rgba(3,24,40,.24);
-    }}
-    .sidebar-rail {{
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 9px;
-      height: 100%;
-      background: linear-gradient(180deg, #53dfff, rgba(83,223,255,.08));
-      box-shadow: 0 0 18px rgba(83,223,255,.5);
+        linear-gradient(90deg, rgba(0,0,0,{ALPHA_127}), rgba(50,50,50,{ALPHA_127})),
+        rgba(100,100,100,{ALPHA_50});
+      border-top: 2px solid rgba(255,255,255,.92);
+      border-bottom: 1px solid rgba(255,255,255,.72);
+      border-left: 1px solid rgba(255,255,255,.68);
+      border-right: 1px solid rgba(255,255,255,.68);
+      box-shadow: 0 14px 32px rgba(0,0,0,.22);
     }}
     .ship-avatar-frame {{
-      width: 114px;
-      height: 114px;
-      margin: 0 auto 42px;
+      width: 72px;
+      height: 72px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      transform: rotate(45deg);
-      background: linear-gradient(135deg, #ffffff, #7ee0ff);
-      border: 4px solid rgba(239,253,255,.95);
-      box-shadow:
-        0 0 0 5px rgba(50,190,235,.58),
-        0 0 0 10px rgba(7,74,102,.68),
-        0 13px 30px rgba(0,0,0,.42);
+      background: rgba(0,0,0,{ALPHA_127});
+      border: 1px solid rgba(255,255,255,.86);
     }}
     .ship-avatar {{
-      width: 160px;
-      height: 160px;
-      transform: rotate(-45deg);
+      width: 72px;
+      height: 72px;
     }}
     .ship-avatar img, .ship-avatar .empty-image {{
-      width: 160px;
-      height: 160px;
+      width: 72px;
+      height: 72px;
       object-fit: contain;
-      background: rgba(255,255,255,.12);
-    }}
-    .side-callout {{
-      height: 22px;
-      margin: -16px 0 14px;
-      color: rgba(145,230,255,.72);
-      font-size: 13px;
-      line-height: 22px;
-      font-weight: 800;
-      text-align: center;
-    }}
-    .side-tab {{
-      height: 58px;
-      margin: 0 0 14px;
-      padding-left: 20px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 25px;
-      font-weight: 900;
-      color: #053246;
-      background:
-        linear-gradient(135deg, #f8fdff 0 74%, #9be4fb 74.4%),
-        #c6effc;
-      border-left: 6px solid #40d8ff;
-      box-shadow: 8px 8px 0 rgba(0,0,0,.34), inset 0 -3px 0 rgba(28,168,205,.36);
-      clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
-    }}
-    .side-tab span {{
-      width: 12px;
-      height: 12px;
-      transform: rotate(45deg);
-      background: #27bde8;
-      box-shadow: 0 0 0 2px rgba(255,255,255,.9);
     }}
     .equip-content {{
       position: relative;
       z-index: 1;
-      margin-left: 176px;
-      min-height: {height}px;
-      padding: 28px 28px 30px 26px;
-    }}
-    .equip-header {{
-      position: relative;
-      height: 74px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 22px 0 26px;
-      background:
-        linear-gradient(112deg, rgba(4,34,54,.98) 0 72%, rgba(52,185,216,.86) 72.3%),
-        rgba(12,72,98,.92);
-      border-left: 7px solid #74dfff;
-      border-bottom: 3px solid rgba(244,253,255,.9);
-      box-shadow: 0 14px 24px rgba(0,0,0,.26);
-      clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%);
-    }}
-    .equip-header::before {{
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 24px;
-      top: 0;
-      height: 4px;
-      background: linear-gradient(90deg, #76e6ff, transparent 74%);
+      padding: 0 20px 20px;
     }}
     .header-title {{
-      transform: skewX(-8deg);
+      min-width: 0;
     }}
     .english-title {{
-      color: rgba(205,240,255,.66);
+      color: rgba(255,255,255,.72);
       font-size: 15px;
-      line-height: 17px;
-      font-weight: 900;
+      line-height: 19px;
+      font-weight: 700;
     }}
     .cn-title {{
       color: #ffffff;
-      font-size: 34px;
-      line-height: 38px;
-      font-weight: 900;
-      text-shadow: 0 3px 0 rgba(0,0,0,.35);
+      font-size: 36px;
+      line-height: 44px;
+      font-weight: 700;
+      text-shadow: 0 3px 0 rgba(0,0,0,.55);
     }}
     .ship-name {{
-      min-width: 160px;
-      height: 54px;
-      padding: 5px 24px 0;
-      color: #06384d;
+      height: 58px;
+      padding: 5px 12px 0;
+      color: #ffff00;
       text-align: center;
       font-size: 26px;
-      line-height: 26px;
-      font-weight: 900;
-      background: linear-gradient(180deg, #f9feff, #bceafa);
-      border: 2px solid rgba(255,255,255,.92);
-      box-shadow: 6px 6px 0 rgba(0,0,0,.22);
-      clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+      line-height: 30px;
+      font-weight: 700;
+      background: rgba(0,0,0,{ALPHA_127});
+      border: 1px solid rgba(255,255,255,.74);
     }}
     .ship-name span {{
       display: block;
-      color: rgba(6,56,77,.58);
+      color: rgba(255,255,255,.68);
       font-size: 11px;
       line-height: 14px;
-      font-weight: 900;
+      font-weight: 700;
     }}
     .slot-panel, .recommend-panel {{
-      margin-top: 18px;
-      background:
-        linear-gradient(180deg, rgba(10,54,76,.78), rgba(5,35,56,.68)),
-        linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.04));
-      border: 1px solid rgba(149,235,255,.85);
-      box-shadow:
-        0 14px 30px rgba(0,0,0,.28),
-        inset 0 0 0 1px rgba(255,255,255,.34),
-        inset 0 0 28px rgba(55,190,225,.18);
-      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+      margin-top: 14px;
+      background: rgba(100,100,100,{ALPHA_50});
+      border: 1px solid rgba(255,255,255,.78);
+      box-shadow: 0 12px 26px rgba(0,0,0,.18);
     }}
     .slot-panel {{
       position: relative;
-      padding: 19px 18px 17px;
+      padding: 28px 14px 14px;
     }}
     .panel-edge {{
       position: absolute;
-      right: 22px;
-      top: -1px;
-      height: 22px;
-      padding: 0 12px;
-      color: rgba(230,250,255,.76);
+      left: 0;
+      top: 0;
+      height: 24px;
+      width: 120px;
+      color: rgba(255,255,255,.78);
       font-size: 12px;
-      line-height: 22px;
-      font-weight: 900;
-      background: rgba(13,83,112,.72);
-      border-left: 1px solid rgba(141,231,255,.68);
+      line-height: 24px;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(0,0,0,{ALPHA_127});
+      border-right: 1px solid rgba(255,255,255,.66);
+      border-bottom: 1px solid rgba(255,255,255,.66);
     }}
     .slot-grid {{
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      gap: 10px;
+      gap: 8px;
     }}
     .equip-slot {{
-      position: relative;
-      min-height: 166px;
-      background:
-        linear-gradient(180deg, rgba(232,250,255,.18), rgba(4,31,48,.86)),
-        linear-gradient(135deg, rgba(63,205,239,.22), rgba(255,255,255,.05));
-      border: 1px solid rgba(149,235,255,.72);
-      color: #eefcff;
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.28),
-        inset 0 -18px 28px rgba(0,0,0,.18),
-        0 5px 0 rgba(2,20,32,.32);
-      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
-    }}
-    .equip-slot::after {{
-      content: "";
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 7px;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--slot-accent), transparent);
-      opacity: .72;
+      min-height: 154px;
+      background: rgba(50,50,50,{ALPHA_127});
+      border: 1px solid rgba(255,255,255,.64);
+      color: #ffffff;
     }}
     .slot-head {{
-      height: 38px;
+      height: 32px;
       display: flex;
       align-items: center;
       justify-content: center;
       color: white;
-      font-size: 20px;
-      font-weight: 900;
-      background:
-        linear-gradient(90deg, rgba(7,70,98,.95), rgba(41,181,215,.92)),
-        #269cc3;
-      border-bottom: 2px solid rgba(140,232,255,.84);
-      text-shadow: 0 2px 0 rgba(0,0,0,.24);
+      font-size: 18px;
+      font-weight: 700;
+      background: rgba(0,0,0,{ALPHA_127});
+      border-bottom: 1px solid rgba(255,255,255,.72);
     }}
     .slot-body {{
-      min-height: 128px;
-      padding: 10px 8px 12px;
+      min-height: 120px;
+      padding: 10px 7px 9px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1933,34 +1785,28 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       gap: 5px;
     }}
     .slot-icon {{
-      width: 68px;
-      height: 68px;
+      width: 62px;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background-image:
-        linear-gradient(180deg, rgba(255,255,255,.15), rgba(3,26,43,.08)),
-        var(--slot-rarity);
+      background-image: var(--slot-rarity);
       background-size: cover;
       background-position: center;
-      border: 2px solid rgba(255,255,255,.92);
-      box-shadow:
-        0 0 0 2px var(--slot-accent),
-        0 6px 12px rgba(0,0,0,.24),
-        inset 0 0 0 1px rgba(255,255,255,.38);
-      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+      border: 1px solid rgba(255,255,255,.86);
+      box-shadow: 0 3px 8px rgba(0,0,0,.28);
     }}
     .slot-icon img, .slot-icon .empty-image {{
-      width: 58px;
-      height: 58px;
+      width: 54px;
+      height: 54px;
       object-fit: contain;
-      color: #174159;
+      color: #ffffff;
       font-size: 12px;
       line-height: 14px;
       text-align: center;
     }}
     .slot-empty {{
-      color: rgba(216,245,255,.62);
+      color: rgba(255,255,255,.62);
       font-size: 16px;
     }}
     .slot-caption {{
@@ -1969,133 +1815,97 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #f3fdff;
-      font-size: 17px;
-      line-height: 19px;
-      font-weight: 900;
+      color: #ffffff;
+      font-size: 16px;
+      line-height: 18px;
+      font-weight: 700;
       text-align: center;
       white-space: normal;
       overflow-wrap: anywhere;
-      text-shadow: 0 2px 0 rgba(0,0,0,.34);
+      text-shadow: 0 2px 2px rgba(0,0,0,.55);
     }}
     .recommend-panel {{
       position: relative;
-      padding: 0 16px 16px;
-      color: #eefcff;
+      padding: 0 14px 14px;
+      color: #ffffff;
     }}
     .panel-title {{
-      height: 54px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       color: #ffffff;
-      margin: 0 -16px 14px;
-      padding: 0 18px 0 22px;
-      background:
-        linear-gradient(105deg, rgba(5,38,59,.98) 0 70%, rgba(48,180,214,.92) 70.5%),
-        #164765;
-      border-bottom: 3px solid rgba(151,235,255,.95);
+      margin: 0 -14px 12px;
+      padding: 0 14px 0 18px;
+      background: rgba(0,0,0,{ALPHA_127});
+      border-bottom: 1px solid rgba(255,255,255,.72);
       font-size: 18px;
-      font-weight: 900;
-      text-shadow: 0 2px 0 rgba(0,0,0,.25);
-      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+      font-weight: 700;
     }}
     .panel-title span:first-child {{
       font-size: 28px;
-      font-weight: 900;
+      font-weight: 700;
     }}
     .recommend-grid {{
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
       align-items: stretch;
     }}
     .recommend-column {{
       min-height: 100%;
-      background:
-        linear-gradient(180deg, rgba(10,62,87,.82), rgba(4,38,60,.58)),
-        linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.02));
-      border: 1px solid rgba(133,225,249,.72);
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.26),
-        inset 0 -18px 24px rgba(0,0,0,.14),
-        0 6px 0 rgba(2,20,34,.24);
-      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+      background: rgba(50,50,50,{ALPHA_127});
+      border: 1px solid rgba(255,255,255,.62);
     }}
     .recommend-title {{
-      min-height: 34px;
+      min-height: 32px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 5px 6px;
+      padding: 4px 6px;
       color: #ffffff;
-      font-size: 17px;
-      line-height: 20px;
-      font-weight: 900;
+      font-size: 16px;
+      line-height: 19px;
+      font-weight: 700;
       text-align: center;
-      background:
-        linear-gradient(90deg, rgba(8,82,114,.96), rgba(43,189,223,.90)),
-        #1a6f91;
-      border-bottom: 2px solid rgba(147,235,255,.82);
-      text-shadow: 0 2px 0 rgba(0,0,0,.28);
+      background: rgba(0,0,0,{ALPHA_127});
+      border-bottom: 1px solid rgba(255,255,255,.66);
     }}
     .recommend-list {{
-      padding: 8px 6px 10px;
+      padding: 7px 6px 8px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }}
     .recommend-item {{
       position: relative;
-      min-height: 132px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      padding: 8px 7px 9px;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,.12), rgba(2,24,39,.24)),
-        var(--item-bg);
-      border: 1px solid var(--item-accent);
+      min-height: 72px;
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 6px;
+      padding: 6px;
+      background: var(--item-bg);
+      border: 1px solid rgba(255,255,255,.58);
+      border-left: 5px solid var(--item-accent);
       color: var(--item-font);
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.22),
-        inset 0 -16px 24px rgba(0,0,0,.15),
-        0 4px 0 rgba(0,0,0,.24);
-      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-    }}
-    .recommend-item::before {{
-      content: "";
-      position: absolute;
-      inset: 3px;
-      border: 1px solid rgba(255,255,255,.20);
-      pointer-events: none;
-      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
     }}
     .recommend-icon {{
-      position: relative;
-      z-index: 1;
-      width: 76px;
-      height: 76px;
-      min-height: 76px;
-      margin: 0 auto;
+      width: 52px;
+      min-height: 52px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background-image:
-        linear-gradient(180deg, rgba(255,255,255,.08), rgba(3,22,36,.06)),
-        var(--item-rarity);
+      align-self: start;
+      background-image: var(--item-rarity);
       background-size: cover;
       background-position: center;
-      border: 2px solid rgba(255,255,255,.92);
-      box-shadow:
-        0 0 0 2px var(--item-accent),
-        0 6px 14px rgba(0,0,0,.28),
-        inset 0 0 0 1px rgba(255,255,255,.36);
-      clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+      border: 1px solid rgba(255,255,255,.78);
+      box-shadow: 0 2px 6px rgba(0,0,0,.2);
     }}
     .recommend-icon img, .recommend-icon .empty-image {{
-      width: 66px;
-      height: 66px;
+      width: 46px;
+      height: 46px;
       object-fit: contain;
       color: #1e4b60;
       font-size: 9px;
@@ -2103,47 +1913,30 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       text-align: center;
     }}
     .recommend-copy {{
-      position: relative;
-      z-index: 1;
       min-width: 0;
     }}
     .recommend-text {{
       min-width: 0;
-      min-height: 37px;
-      padding: 5px 6px 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(241,251,255,.90);
-      border-left: 4px solid var(--item-accent);
-      box-shadow: inset 0 -2px 0 rgba(45,116,142,.16);
       color: var(--item-font);
-      font-size: 14px;
-      line-height: 17px;
-      font-weight: 900;
-      text-align: center;
+      font-size: 15px;
+      line-height: 18px;
+      font-weight: 700;
       white-space: normal;
       overflow-wrap: anywhere;
     }}
     .recommend-name {{
-      margin-top: 4px;
-      color: rgba(229,249,255,.78);
+      margin-top: 3px;
+      color: rgba(25,61,80,.72);
       font-size: 11px;
       line-height: 13px;
-      font-weight: 700;
-      text-align: center;
+      font-weight: 600;
       overflow-wrap: anywhere;
-      text-shadow: 0 2px 0 rgba(0,0,0,.26);
     }}
     .recommend-empty {{
-      min-height: 132px;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,.08), rgba(2,24,39,.22)),
-        rgba(4,37,58,.45);
-      border: 1px solid rgba(132,224,249,.36);
+      min-height: 72px;
     }}
     .special-notes {{
-      margin-top: 14px;
+      margin-top: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -2153,20 +1946,16 @@ def _ship_equip_document(data: ShipEquipData) -> HtmlRenderDocument:
       grid-template-columns: 126px minmax(0, 1fr);
       gap: 10px;
       padding: 10px 12px;
-      background:
-        linear-gradient(90deg, rgba(10,75,103,.94), rgba(222,248,255,.88)),
-        rgba(7,55,80,.84);
-      border: 1px solid rgba(139,229,255,.82);
-      color: #12384d;
+      background: rgba(0,0,0,{ALPHA_127});
+      border: 1px solid rgba(255,255,255,.66);
+      color: #ffffff;
       font-size: 18px;
       line-height: 24px;
-      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
     }}
     .special-note-label {{
-      color: #dffaff;
-      font-weight: 900;
+      color: #ffff00;
+      font-weight: 700;
       text-align: right;
-      text-shadow: 0 2px 0 rgba(0,0,0,.26);
     }}
     .special-note-text {{
       white-space: normal;
@@ -2361,20 +2150,20 @@ def _ship_equip_slots(data: ShipEquipData) -> list[ShipEquipSlot]:
 def _ship_equip_document_height(
     recommendations: list[tuple[str, list[EquipLabelData]]], special_items: list
 ) -> int:
-    row_heights = [0, 0]
-    for index, (_, items) in enumerate(recommendations):
-        column_height = 34 + 17
+    recommendation_height = 0
+    for _, items in recommendations:
+        column_height = 32 + 15
         for item in items:
             text_units = len(_ship_equip_clean_text(item.text))
             name_units = len(_ship_equip_pic_label(item.pics[0])) if item.pics else 0
-            column_height += max(94, 38 + ((text_units + 14) // 15) * 19 + ((name_units + 18) // 19) * 15)
-            column_height += 8
-        row_heights[index // 3] = max(row_heights[index // 3], column_height)
+            column_height += max(72, 16 + ((text_units + 9) // 10) * 18 + ((name_units + 13) // 14) * 13)
+            column_height += 6
+        recommendation_height = max(recommendation_height, column_height)
     notes_height = 0
     for item in special_items:
         text_units = len(_ship_equip_special_text(item))
         notes_height += 22 + max(28, ((text_units + 62) // 63) * 24) + 8
-    return max(720, 500 + sum(row_heights) + notes_height)
+    return max(640, 440 + recommendation_height + notes_height)
 
 
 def _ship_equip_ship_name(data: ShipEquipData) -> str:
