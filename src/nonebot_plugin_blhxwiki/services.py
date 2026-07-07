@@ -316,10 +316,10 @@ def _split_reply_message(message: Message) -> list[MessageSegment]:
         if len(pieces) == 2:
             segments[0].data["text"] = pieces[0]
             segments.insert(1, MessageSegment.text(pieces[1]))
-            return segments[:2]
+            return segments
         segments[0].data["text"] = pieces[0]
         segments.insert(1, MessageSegment.text(pieces[1]))
-        segments.insert(2, MessageSegment.text(pieces[2]))
+        segments.insert(2, MessageSegment.text(pieces[2].rstrip()))
         return segments
     return segments
 

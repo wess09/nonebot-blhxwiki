@@ -395,6 +395,38 @@ async def test_reply_message_saves_image_segments(isolated_configs, tmp_path):
     assert isolated_configs.auto_reply.reply_command_map["hello"] == "{text:新图}"
 
 
+@pytest.mark.asyncio
+async def test_reply_message_keeps_images_after_short_text_args(isolated_configs, tmp_path):
+    image_file = tmp_path / "reply.png"
+    Image.new("RGBA", (2, 2), (80, 40, 20, 255)).save(image_file)
+
+    image_only = Message(
+        [
+            MessageSegment.text("set pic "),
+            MessageSegment.image(str(image_file)),
+        ]
+    )
+
+    assert await handle_reply_message(image_only) == "设置成功喵"
+    pic_file = isolated_configs.common.reply_image_path / "pic_0.png"
+    assert pic_file.exists()
+    assert isolated_configs.auto_reply.reply_command_map["pic"] == f"{{image:{pic_file}}}"
+
+    text_and_image = Message(
+        [
+            MessageSegment.text("set mixed 你好 "),
+            MessageSegment.image(str(image_file)),
+        ]
+    )
+
+    assert await handle_reply_message(text_and_image) == "设置成功喵"
+    mixed_file = isolated_configs.common.reply_image_path / "mixed_0.png"
+    assert mixed_file.exists()
+    assert isolated_configs.auto_reply.reply_command_map["mixed"] == (
+        f"{{text:你好}}{{image:{mixed_file}}}"
+    )
+
+
 def test_active_pool_loading_and_draw(isolated_configs):
     pool_file = isolated_configs.common.json_string / "active_pool.json"
     pool_file.write_text(
