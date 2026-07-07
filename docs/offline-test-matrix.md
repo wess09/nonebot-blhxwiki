@@ -14,7 +14,7 @@
 | 本地皮肤原图、婚纱图、舰船原图路径解析 | `tests/test_parser.py` |
 | HTTP 文本/二进制缓存、缓存清理 | `tests/test_messages.py` |
 | wiki 名称列表更新持久化、装备名称更新、头像更新、科技点更新 | `tests/test_update.py` |
-| OneBot 文本、图片、语音、自动回复消息构建 | `tests/test_messages.py` |
+| OneBot 文本、图片、语音、自动回复消息构建，多图合并转发 fallback | `tests/test_messages.py`, `tests/test_handlers.py` |
 | HTML 信息卡渲染、装备图标缓存、预览图、BufferImagesData、图片工具 | `tests/test_messages.py`, `scripts/render_previews.py` |
 | wiki 命令文本解析、无空格智能解析、别名添加、戳一戳配置查询 | `tests/test_handlers.py` |
 | `/wikiconfig` 清缓存、群功能开关、涩涩开关、数据更新命令 | `tests/test_handlers.py`, `tests/test_update.py` |
