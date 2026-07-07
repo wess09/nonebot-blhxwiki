@@ -2,15 +2,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import shutil
+import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw
-
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 MODELSCOPE_REPO_API = (
@@ -188,7 +187,8 @@ def resolve_onnx_provider(provider: str, available: list[str]) -> str:
     provider_name = aliases.get(provider.lower(), provider)
     if provider_name not in available:
         raise RuntimeError(
-            f"ONNX provider {provider_name!r} is not available. Available providers: {available!r}. "
+            f"ONNX provider {provider_name!r} is not available. "
+            f"Available providers: {available!r}. "
             "For DirectML, install with: uv pip install --python "
             "cache\\yolo-venv\\Scripts\\python.exe onnxruntime-directml"
         )
@@ -203,6 +203,14 @@ def read_default_confidence(threshold_path: Path) -> float:
         if isinstance(value, int | float):
             return float(value)
     return 0.324
+
+
+def safe_print(text: str) -> None:
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        encoding = sys.stdout.encoding or "utf-8"
+        print(text.encode(encoding, errors="backslashreplace").decode(encoding))
 
 
 def download_anime_model(*, model_dir: Path, model_name: str) -> None:
@@ -413,7 +421,7 @@ def main() -> None:
             box = alpha_box(image_path)
         if box is None:
             failed += 1
-            print(f"failed: {image_path.name}")
+            safe_print(f"failed: {image_path.name}")
             continue
 
         if not args.dry_run:
@@ -425,12 +433,12 @@ def main() -> None:
             alpha_count += 1
         else:
             primary_count += 1
-        print(
+        safe_print(
             f"{image_path.name}: {box.source} "
             f"({box.xmin},{box.ymin},{box.xmax},{box.ymax}) conf={box.confidence:.3f}"
         )
 
-    print(
+    safe_print(
         f"written={written} skipped={skipped} failed={failed} "
         f"primary={primary_count} alpha={alpha_count}"
     )
