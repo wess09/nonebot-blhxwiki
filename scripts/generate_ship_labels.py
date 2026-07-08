@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+LEGACY_RENDER_HEIGHT = 633
 MODELSCOPE_REPO_API = (
     "https://modelscope.cn/api/v1/models/deepghs/anime_person_detection/repo"
 )
@@ -95,6 +96,50 @@ def nms(
     return kept
 
 
+def detection_score(box: Box, *, image_size: tuple[int, int]) -> float:
+    image_width, image_height = image_size
+    image_area = max(image_width * image_height, 1)
+    box_width = max(box.xmax - box.xmin, 1)
+    box_height = max(box.ymax - box.ymin, 1)
+    width_ratio = box_width / max(image_width, 1)
+    height_ratio = box_height / max(image_height, 1)
+    area_ratio = box.area / image_area
+    scaled_width = image_width * LEGACY_RENDER_HEIGHT / box_height
+    scaled_height = image_height * LEGACY_RENDER_HEIGHT / box_height
+
+    score = box.confidence
+
+    if height_ratio < 0.25:
+        score -= (0.25 - height_ratio) * 0.6
+    if width_ratio < 0.08:
+        score -= (0.08 - width_ratio) * 0.8
+    if area_ratio < 0.025:
+        score -= (0.025 - area_ratio) * 2.0
+    if scaled_width > 1900:
+        score -= min((scaled_width - 1900) / 3500, 0.18)
+    if scaled_height > 2200:
+        score -= min((scaled_height - 2200) / 3500, 0.18)
+
+    return score
+
+
+def select_best_detection(
+    detections: list[Box],
+    *,
+    image_size: tuple[int, int],
+) -> Box | None:
+    if not detections:
+        return None
+    return max(
+        detections,
+        key=lambda box: (
+            detection_score(box, image_size=image_size),
+            box.confidence,
+            box.area,
+        ),
+    )
+
+
 class AnimePersonDetector:
     def __init__(
         self,
@@ -174,7 +219,10 @@ class AnimePersonDetector:
                 clip_box(box, width=original_width, height=original_height)
             )
 
-        return max(detections, key=lambda box: (box.area, box.confidence))
+        return select_best_detection(
+            detections,
+            image_size=(original_width, original_height),
+        )
 
 
 def resolve_onnx_provider(provider: str, available: list[str]) -> str:
