@@ -21,6 +21,12 @@ def test_default_ship_painting_targets_use_cn_ship_names():
             "painting": "lafei_2",
             "name": "雪兔与苹果糖",
         },
+        "101179": {
+            "group_index": 9,
+            "painting": "lafei_g",
+            "name": "拉菲.改",
+            "ship_group": 10117,
+        },
         "301050": {
             "group_index": 0,
             "painting": "lingbo",
@@ -31,7 +37,26 @@ def test_default_ship_painting_targets_use_cn_ship_names():
     assert default_ship_painting_targets(
         cn_skin_template,
         {"6": {"name": "绫波"}},
-    ) == [("lafei", "拉菲"), ("lingbo", "绫波")]
+    ) == [("lafei_g", "拉菲.改"), ("lafei", "拉菲"), ("lingbo", "绫波")]
+
+
+def test_default_ship_painting_targets_prefer_playable_ship_over_npc_duplicate():
+    cn_skin_template = {
+        "900444": {
+            "group_index": 0,
+            "ship_group": 900444,
+            "painting": "npcmojiaduoer_2",
+            "name": "莫加多尔",
+        },
+        "901070": {
+            "group_index": 0,
+            "ship_group": 90107,
+            "painting": "mojiaduoer",
+            "name": "莫加多尔",
+        },
+    }
+
+    assert default_ship_painting_targets(cn_skin_template) == [("mojiaduoer", "莫加多尔")]
 
 
 def test_import_extracted_paintings_skips_existing_without_overwrite(tmp_path: Path):

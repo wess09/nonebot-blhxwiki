@@ -21,23 +21,44 @@ def default_ship_painting_targets(
     cn_skin_template: dict[str, Any],
     name_codes: dict[str, Any] | None = None,
 ) -> list[tuple[str, str]]:
-    targets: list[tuple[str, str]] = []
-    seen_filenames: set[str] = set()
-    for _skin_id, item in sorted(cn_skin_template.items(), key=lambda pair: _sort_key(pair[0])):
+    targets_by_name: dict[str, tuple[tuple[int, int], str]] = {}
+    for skin_id, item in sorted(cn_skin_template.items(), key=lambda pair: _sort_key(pair[0])):
         if not isinstance(item, dict):
             continue
-        if item.get("group_index") != 0:
+        group_index = item.get("group_index")
+        if group_index not in {0, 9}:
             continue
 
         painting = str(item.get("painting") or "").strip()
         raw_name = str(item.get("name") or "").strip()
         name = safe_filename(resolve_name_codes(raw_name, name_codes))
-        if not painting or not name or name in seen_filenames:
+        if not painting or not name:
             continue
 
-        targets.append((painting, name))
-        seen_filenames.add(name)
-    return targets
+        priority = _painting_target_priority(skin_id, item)
+        previous = targets_by_name.get(name)
+        if previous is None or priority < previous[0]:
+            targets_by_name[name] = (priority, painting)
+
+    return [
+        (painting, name)
+        for name, (_priority, painting) in sorted(
+            targets_by_name.items(),
+            key=lambda pair: (pair[1][0], pair[0]),
+        )
+    ]
+
+
+def _painting_target_priority(skin_id: object, item: dict[str, Any]) -> tuple[int, int]:
+    # Prefer playable ship entries over NPC/story shadows with the same display name.
+    group_index = _int_or_none(item.get("group_index"))
+    ship_group = _int_or_none(item.get("ship_group"))
+    numeric_skin_id = _int_or_none(skin_id) or 10**18
+    if group_index == 9:
+        return (0, numeric_skin_id)
+    if ship_group is not None and 900000 <= ship_group < 960000:
+        return (2, numeric_skin_id)
+    return (1, numeric_skin_id)
 
 
 def import_extracted_paintings(
@@ -94,6 +115,13 @@ def missing_sources(
 def _sort_key(value: object) -> tuple[int, str]:
     text = str(value)
     return (int(text), text) if text.isdigit() else (10**18, text)
+
+
+def _int_or_none(value: object) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def parse_args() -> argparse.Namespace:
