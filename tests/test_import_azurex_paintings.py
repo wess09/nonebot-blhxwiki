@@ -59,6 +59,19 @@ def test_default_ship_painting_targets_prefer_playable_ship_over_npc_duplicate()
     assert default_ship_painting_targets(cn_skin_template) == [("mojiaduoer", "莫加多尔")]
 
 
+def test_default_ship_painting_targets_skip_known_bad_raw_compositions():
+    cn_skin_template = {
+        "101100": {
+            "group_index": 0,
+            "ship_group": 10110,
+            "painting": "bote",
+            "name": "威廉·D·波特",
+        }
+    }
+
+    assert default_ship_painting_targets(cn_skin_template) == []
+
+
 def test_import_extracted_paintings_skips_existing_without_overwrite(tmp_path: Path):
     source_dir = tmp_path / "source"
     data_root = tmp_path / "data"
